@@ -15,6 +15,7 @@ makiConfig:
   openrouterApiKey: ''
   makiModel: 'google/gemini-3.8-flash'
   maxTokens: 1024
+  reasoningEffort: 'medium'
   communicationBusUrl: 'ws://localhost:3001/senders'
   screenshotMonitor: 'HDMI-A-1'
 distractConfig:

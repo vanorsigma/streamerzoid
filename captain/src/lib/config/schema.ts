@@ -36,6 +36,8 @@ export interface FieldSchema {
   max?: number;
   step?: number;
   placeholder?: string;
+  /** Allowed values; when set, text and secret fields must match one of them */
+  options?: readonly string[];
   required?: boolean;
   dependsOn?: string;
   listObjectFields?: readonly FieldSchema[];
@@ -112,6 +114,13 @@ export const configSchema = [
         default: 'google/gemini-3.8-flash'
       },
       { key: 'maxTokens', kind: 'number', label: 'Max Tokens', default: 1024, min: 1, step: 1 },
+      {
+        key: 'reasoningEffort',
+        kind: 'text',
+        label: 'Reasoning Effort',
+        default: 'medium',
+        options: ['minimal', 'low', 'medium', 'high', 'xhigh']
+      },
       {
         key: 'communicationBusUrl',
         kind: 'text',

@@ -74,7 +74,8 @@ async def _step(
 
 def _build_agent(config: MakiConfig, tools: list) -> Agent[MakiDeps, TerminatingAction]:
     print(
-        f"[CORE] Building agent: model={config.maki_model}, max_tokens={config.max_tokens}, {len(tools)} tools"
+        f"[CORE] Building agent: model={config.maki_model}, max_tokens={config.max_tokens}, "
+        f"reasoning_effort={config.reasoning_effort}, {len(tools)} tools"
     )
     ollama_model = OpenRouterModel(
         model_name=config.maki_model,
@@ -88,6 +89,7 @@ def _build_agent(config: MakiConfig, tools: list) -> Agent[MakiDeps, Terminating
         model_settings=ModelSettings(
             max_tokens=config.max_tokens,
             parallel_tool_calls=False,
+            thinking=config.reasoning_effort,
         ),
         end_strategy="early",
         retries=3,

@@ -15,6 +15,8 @@ function validateField(field: FieldSchema, value: unknown, path: string): void {
     case 'text':
     case 'secret':
       if (typeof value !== 'string') fail(path, 'string', value);
+      if (field.options && !field.options.includes(value))
+        fail(path, field.options.join(' | '), value);
       break;
     case 'number':
       if (typeof value !== 'number' || Number.isNaN(value)) fail(path, 'number', value);

@@ -310,6 +310,7 @@ export interface MakiConfig {
   openrouterApiKey: string;
   makiModel: string;
   maxTokens: number;
+  reasoningEffort: string;
   communicationBusUrl: string;
   screenshotMonitor: string;
   textSpeed: number;

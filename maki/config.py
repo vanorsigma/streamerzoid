@@ -3,6 +3,7 @@ import os
 import aiohttp
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
+from pydantic_ai.settings import ThinkingEffort
 
 
 class MakiConfig(BaseModel):
@@ -14,6 +15,7 @@ class MakiConfig(BaseModel):
     openrouter_api_key: str
     maki_model: str
     max_tokens: int
+    reasoning_effort: ThinkingEffort = "medium"
     communication_bus_url: str
     screenshot_monitor: str = "HDMI-A-1"
     text_speed: int = 30
