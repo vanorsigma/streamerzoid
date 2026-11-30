@@ -226,6 +226,7 @@ export class StockMarket {
     const cfg = getOverlayConfig().stockMarketConfig;
     for (const stock of this.approvedStocks()) {
       if (GLOBAL_BANKRUPTCY_MONITOR.isBankrupt(stock)) continue;
+      if (currentPriceOrDefault(stock) === null) continue;
       await this.grantPoints(user, stock, cfg.checkinGrantPoints);
     }
     this.notify();

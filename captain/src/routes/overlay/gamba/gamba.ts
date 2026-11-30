@@ -1,5 +1,6 @@
 import type { OverlayDispatchers } from '../dispatcher';
 import { GLOBAL_STOCK_MARKET, StockMarketError } from '../stock/market';
+import { GLOBAL_BANKRUPTCY_MONITOR } from '../stock/bankruptcy';
 import { getPointsForUser, setPointsForUser } from '$lib/api/points';
 import { random } from '$lib/utils';
 import { PEOPLE_WHO_CHECKED_IN, TOGGLE_EXPIRY } from '../commands/middleware';
@@ -38,6 +39,10 @@ export function pickWeighted(items: GambaItem[]): GambaItem {
     if (roll <= 0) return item;
   }
   return items[items.length - 1];
+}
+
+function stockUnavailable(stock: string): string {
+  return GLOBAL_BANKRUPTCY_MONITOR.isBankrupt(stock) ? 'is bankrupt' : 'is currently unavailable';
 }
 
 export class GivePointsItem extends GambaItem {
@@ -126,7 +131,7 @@ export class GiveStockGrantItem extends GambaItem {
       if (e instanceof StockMarketError) {
         ctx.dispatcher.sendMessageAsUser(
           ctx.channelId,
-          `@${ctx.username} would have won ${this.points}VD of ${this.stock}, but ${this.stock} is bankrupt!`
+          `@${ctx.username} would have won ${this.points}VD of ${this.stock}, but ${this.stock} ${stockUnavailable(this.stock)}!`
         );
         return;
       }
@@ -388,7 +393,7 @@ export class GiveEveryoneStockGrantItem extends GambaItem {
       if (e instanceof StockMarketError) {
         ctx.dispatcher.sendMessageAsUser(
           ctx.channelId,
-          `Everyone would have gotten +${this.points}VD of ${this.stock}, but ${this.stock} is bankrupt!`
+          `Everyone would have gotten +${this.points}VD of ${this.stock}, but ${this.stock} ${stockUnavailable(this.stock)}!`
         );
         return;
       }
@@ -411,7 +416,8 @@ export const DEFAULT_GAMBA_ITEMS: GambaItem[] = [
   new TakePointsItem(5, 500),
   new TimeoutItem(5, 5),
   new GiveStockGrantItem(3, 'HEART', 100),
-  new GiveStockGrantItem(3, 'KRMA', 100)
+  new GiveStockGrantItem(3, 'KRMA', 100),
+  new GiveStockGrantItem(3, 'PTCH', 100)
 ];
 
 export const SUB_BITS_GAMBA_ITEMS: GambaItem[] = [
@@ -419,10 +425,12 @@ export const SUB_BITS_GAMBA_ITEMS: GambaItem[] = [
   new GivePointsItem(30, 50),
   new GiveStockGrantItem(3, 'HEART', 100),
   new GiveStockGrantItem(3, 'KRMA', 100),
+  new GiveStockGrantItem(3, 'PTCH', 100),
   new GiveEveryonePointsItem(30, 500),
   new GiveEveryonePointsItem(30, 100),
   new GiveEveryoneStockGrantItem(3, 'HEART', 200),
   new GiveEveryoneStockGrantItem(3, 'KRMA', 200),
+  new GiveEveryoneStockGrantItem(3, 'PTCH', 200),
   new GiveEveryoneIncreasedChances(10, 10),
   new ResetAllCooldown(5)
 ];
@@ -442,8 +450,10 @@ export const STREAK_GAMBA_ITEMS: GambaItem[] = [
   new GiveEveryonePointsItem(20, 250),
   new GiveEveryoneStockGrantItem(10, 'HEART', 100),
   new GiveEveryoneStockGrantItem(10, 'KRMA', 100),
+  new GiveEveryoneStockGrantItem(10, 'PTCH', 100),
   new GiveEveryoneIncreasedChances(10, 10),
   new ResetAllCooldown(10),
   new GiveStockGrantItem(5, 'HEART', 100),
-  new GiveStockGrantItem(5, 'KRMA', 100)
+  new GiveStockGrantItem(5, 'KRMA', 100),
+  new GiveStockGrantItem(5, 'PTCH', 100)
 ];

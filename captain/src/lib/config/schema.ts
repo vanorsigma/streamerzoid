@@ -5,6 +5,7 @@ import {
   COMMAND_DEFINITIONS
 } from '../../routes/overlay/commands/definitions';
 import { VANORTHON_DEFAULT_URL } from '../vanorthon';
+import { PITCH_MIC_FEEDER_DEFAULT_URL } from '../api/pitch';
 
 export interface Preset {
   label: string;
@@ -741,6 +742,22 @@ export const configSchema = [
         kind: 'secret',
         label: 'Vanorthon overlay key',
         placeholder: 'ovk_...'
+      }
+    ]
+  },
+  {
+    key: 'pitchMicFeederConfig',
+    kind: 'optional-object',
+    label: 'Pitch Mic Feeder',
+    required: true,
+    alwaysPresent: true,
+    objectFields: [
+      {
+        key: 'url',
+        kind: 'text',
+        label: 'Pitch stream URL',
+        default: PITCH_MIC_FEEDER_DEFAULT_URL,
+        placeholder: PITCH_MIC_FEEDER_DEFAULT_URL
       }
     ]
   }

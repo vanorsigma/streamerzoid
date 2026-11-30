@@ -30,3 +30,11 @@ export const KRMA_ICON = `<svg
 ><circle cx="50" cy="50" r="44" fill="#ffd700" stroke="#b8860b" stroke-width="4"></circle>
 <circle cx="50" cy="50" r="33" fill="none" stroke="#fff8dc" stroke-width="2" opacity="0.7"></circle>
 <path d="M38 34 V66 M38 48 L60 34 M38 48 L60 66" fill="none" stroke="#8b6914" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
+
+export const PTCH_ICON = `<svg
+  width="70.90000000000006"
+  height="70.90000000000006"
+  viewBox="0 0 100 100"
+  style="margin: 0px 30px 0px 0px; filter: none;"
+><rect x="38" y="10" width="24" height="48" rx="12" fill="#00e5ff" stroke="#007a8a" stroke-width="4"></rect>
+<path d="M27 48a23 23 0 0 0 46 0M50 71v15M37 86h26" fill="none" stroke="#007a8a" stroke-width="6" stroke-linecap="round"></path></svg>`;

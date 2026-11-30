@@ -56,6 +56,7 @@
   import { startCaptchaLoop } from './captcha';
   import { Heartrate } from './heartrate';
   import { KarmaStock } from './stock/karma';
+  import { PitchStock } from './stock/pitch';
   import { createAndStartCycler, type CyclerSnapshot } from './stock/cycler.svelte';
   import { DEFAULT_STOCK_ICON } from './stock/icons';
   import { GLOBAL_BANKRUPTCY_MONITOR } from './stock/bankruptcy';
@@ -90,6 +91,7 @@
   let chatBulletContainer: HTMLDivElement;
   let heartrate = new Heartrate(PUBLIC_HEARTRATE_URL);
   const _karmaStock = new KarmaStock();
+  const _pitchStock = new PitchStock();
 
   let flashbangCount: number = $state(0);
   let blackSilenceCount: number = $state(0);

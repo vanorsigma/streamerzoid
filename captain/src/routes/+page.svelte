@@ -10,6 +10,7 @@
   import type { SongData } from '$lib/songs/types';
   import { isSongStateMessage, isSongCompleteMessage } from '$lib/songs/messages';
   import { random } from '$lib/utils';
+  import { streamPitch } from '$lib/api/pitch';
 
   type LogLine = LogMessage & { _id: number };
   let _nextLogId = 0;
@@ -38,6 +39,8 @@
   let refreshTokenBusy = $state(false);
   let reinitVoiceStatus = $state('');
   let reinitVoiceBusy = $state(false);
+  let pitchHz = $state<number | null>(null);
+  let pitchAbort: AbortController | undefined;
 
   async function fetchProviders() {
     try {
@@ -161,6 +164,9 @@
   }
 
   onMount(() => {
+    pitchAbort = new AbortController();
+    void streamPitch('/api/pitch', (hz) => (pitchHz = hz), pitchAbort.signal);
+
     fetch('/api/config')
       .then((r) => r.json())
       .then((data) => {
@@ -229,6 +235,7 @@
   });
 
   onDestroy(() => {
+    pitchAbort?.abort();
     receiverWs?.close();
     senderWs?.close();
   });
@@ -382,6 +389,11 @@
       <p>No config loaded. Create one or upload a config.yml file.</p>
     {/if}
   {/if}
+</section>
+
+<section>
+  <h2>Pitch</h2>
+  <p>{pitchHz === null ? 'Waiting for pitch mic feeder…' : `${pitchHz.toFixed(2)} Hz`}</p>
 </section>
 
 <section>

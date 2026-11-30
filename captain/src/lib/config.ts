@@ -118,6 +118,10 @@ export interface VanorthonConfig {
   overlayKey: string;
 }
 
+export interface PitchMicFeederConfig {
+  url: string;
+}
+
 export interface OverlayResetCooldownConfig {
   cost: number;
 }
@@ -392,6 +396,7 @@ export interface FullConfig {
   redeemConfig: RedeemConfig;
   clipStoreConfig: ClipStoreConfig;
   vanorthonConfig: VanorthonConfig;
+  pitchMicFeederConfig: PitchMicFeederConfig;
 }
 
 export function parseConfig(raw: unknown): FullConfig {

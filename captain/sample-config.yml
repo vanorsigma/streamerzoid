@@ -148,6 +148,7 @@ stockMarketConfig:
   approvedStocks:
     - HEART
     - KRMA
+    - PTCH
   buyFailSteepness: 8
   overpayFactor: 0.1
   bankruptcy:
@@ -296,6 +297,8 @@ clipStoreConfig:
 vanorthonConfig:
   url: 'https://vanorthon.catmaid.dev'
   overlayKey: ''
+pitchMicFeederConfig:
+  url: 'http://127.0.0.1:3000/pitch'
 # overlayPositionsConfig:
 #   # All values are pixels on the 1920x1080 overlay stage.
 #   # Configure them visually: drag/resize the boxes in the Config editor on the

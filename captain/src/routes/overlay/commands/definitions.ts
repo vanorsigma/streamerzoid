@@ -137,7 +137,7 @@ const stockMarketConfigSection = alwaysSection('stockMarketConfig', 'Stock Marke
     key: 'approvedStocks',
     kind: 'list-of-text',
     label: 'Approved stocks',
-    default: ['HEART', 'KRMA']
+    default: ['HEART', 'KRMA', 'PTCH']
   },
   {
     key: 'buyFailSteepness',
