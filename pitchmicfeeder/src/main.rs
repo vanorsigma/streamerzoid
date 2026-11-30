@@ -5,7 +5,7 @@ use std::{
     process,
     sync::OnceLock,
     thread,
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use axum::{
@@ -33,6 +33,9 @@ const MAX_WINDOW: usize = 8192;
 const RING_CAPACITY: usize = MAX_WINDOW * 8;
 const POWER_THRESHOLD: f32 = 2.44e-4;
 const CLARITY_THRESHOLD: f32 = 0.5;
+const MIN_VOCAL_HZ: f32 = 60.0;
+const MAX_VOCAL_HZ: f32 = 1200.0;
+const SMOOTH_TAU: f32 = 0.2;
 const BUS_URL: &str = "ws://localhost:3001/senders";
 const LOG_PREFIX: &str = "[PitchMicFeeder]";
 const LOG_CAPACITY: usize = 1000;
@@ -182,6 +185,16 @@ where
     )?)
 }
 
+fn in_vocal_range(hz: f32) -> bool {
+    (MIN_VOCAL_HZ..=MAX_VOCAL_HZ).contains(&hz)
+}
+
+fn smooth(prev_ln: Option<f32>, hz: f32, dt: f32) -> f32 {
+    let ln_hz = hz.ln();
+    let alpha = 1.0 - (-dt / SMOOTH_TAU).exp();
+    prev_ln.map_or(ln_hz, |prev| prev + alpha * (ln_hz - prev))
+}
+
 fn feed_pitch(mut consumer: Consumer<f32>, sample_rate: usize, pitch_tx: PitchSender) {
     let window = (sample_rate / 20)
         .next_power_of_two()
@@ -189,6 +202,8 @@ fn feed_pitch(mut consumer: Consumer<f32>, sample_rate: usize, pitch_tx: PitchSe
     let mut detector = AutocorrelationDetector::<f32>::new(window, window / 2);
     let mut buffer = Vec::with_capacity(RING_CAPACITY + window);
     let mut centered = vec![0.0; window];
+    let mut smoothed_ln = None;
+    let mut last_emit = Instant::now();
 
     loop {
         thread::sleep(Duration::from_millis(20));
@@ -210,13 +225,21 @@ fn feed_pitch(mut consumer: Consumer<f32>, sample_rate: usize, pitch_tx: PitchSe
             *sample = value - mean;
         }
 
-        if let Some(pitch) = detector.get_pitch(
-            &centered,
-            sample_rate,
-            POWER_THRESHOLD * window as f32,
-            CLARITY_THRESHOLD,
-        ) {
-            let _ = pitch_tx.send(pitch.frequency);
+        if let Some(pitch) = detector
+            .get_pitch(
+                &centered,
+                sample_rate,
+                POWER_THRESHOLD * window as f32,
+                CLARITY_THRESHOLD,
+            )
+            .filter(|pitch| in_vocal_range(pitch.frequency))
+        {
+            let now = Instant::now();
+            let dt = now.duration_since(last_emit).as_secs_f32();
+            let smoothed = smooth(smoothed_ln, pitch.frequency, dt);
+            smoothed_ln = Some(smoothed);
+            last_emit = now;
+            let _ = pitch_tx.send(smoothed.exp());
         }
 
         buffer.clear();
