@@ -280,6 +280,10 @@ export interface OverlayPositionsConfig {
   wheelY: number;
   wheelWidth: number;
   wheelHeight: number;
+  stockTickerX: number;
+  stockTickerY: number;
+  stockTickerWidth: number;
+  stockTickerHeight: number;
   makiWidgetX: number;
   makiWidgetY: number;
   makiWidgetWidth: number;

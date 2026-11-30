@@ -358,6 +358,10 @@ export const configSchema = [
           wheelY: 540,
           wheelWidth: 648,
           wheelHeight: 648,
+          stockTickerX: 0,
+          stockTickerY: 1012,
+          stockTickerWidth: 1920,
+          stockTickerHeight: 68,
           makiWidgetX: 960,
           makiWidgetY: 540,
           makiWidgetWidth: 800,
@@ -375,6 +379,15 @@ export const configSchema = [
       {
         label: 'Wheel: small bottom-right',
         values: { wheelX: 1720, wheelY: 900, wheelWidth: 280, wheelHeight: 280 }
+      },
+      {
+        label: 'Ticker: full-width bottom',
+        values: {
+          stockTickerX: 0,
+          stockTickerY: 1012,
+          stockTickerWidth: 1920,
+          stockTickerHeight: 68
+        }
       },
       {
         label: 'Gaming',
@@ -404,6 +417,7 @@ export const configSchema = [
       { id: 'rightPanel', label: 'Right panel', prefix: 'rightPanel', origin: 'topLeft' },
       { id: 'pin', label: 'Pinned message', prefix: 'pin', origin: 'topLeft' },
       { id: 'wheel', label: 'Gamba wheel', prefix: 'wheel', origin: 'center' },
+      { id: 'stockTicker', label: 'Stock ticker', prefix: 'stockTicker', origin: 'topLeft' },
       { id: 'maki', label: 'Maki text box', prefix: 'makiWidget', origin: 'center' },
       { id: 'vanorthon', label: 'Vanorthon progress', prefix: 'vanorthon', origin: 'topLeft' }
     ],
@@ -584,6 +598,42 @@ export const configSchema = [
         kind: 'number',
         label: 'Wheel height',
         default: 648,
+        min: 0,
+        max: 1080,
+        step: 1
+      },
+      {
+        key: 'stockTickerX',
+        kind: 'number',
+        label: 'Stock ticker X',
+        default: 0,
+        min: 0,
+        max: 1920,
+        step: 1
+      },
+      {
+        key: 'stockTickerY',
+        kind: 'number',
+        label: 'Stock ticker Y',
+        default: 1012,
+        min: 0,
+        max: 1080,
+        step: 1
+      },
+      {
+        key: 'stockTickerWidth',
+        kind: 'number',
+        label: 'Stock ticker width',
+        default: 1920,
+        min: 0,
+        max: 1920,
+        step: 1
+      },
+      {
+        key: 'stockTickerHeight',
+        kind: 'number',
+        label: 'Stock ticker height',
+        default: 68,
         min: 0,
         max: 1080,
         step: 1

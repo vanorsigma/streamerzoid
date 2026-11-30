@@ -16,6 +16,7 @@
   import { handleCommand } from '$lib/songs/commands';
   import ArtistWidget from '$lib/songs/ArtistWidget.svelte';
   import ClipWidget from './ClipWidget.svelte';
+  import StockTicker from './StockTicker.svelte';
   import VanorthonWidget from './VanorthonWidget.svelte';
   import Fireworks from './Fireworks.svelte';
   import {
@@ -1087,6 +1088,12 @@
     </div>
     <div bind:this={heartrateGraphParent} class="grey-box"></div>
   </div>
+  <div
+    class="overlay-stock-ticker-widget"
+    style="left: {$positionStore.stockTickerX}px; top: {$positionStore.stockTickerY}px; width: {$positionStore.stockTickerWidth}px; height: {$positionStore.stockTickerHeight}px;"
+  >
+    <StockTicker />
+  </div>
   {#if importantStore.active && importantStore.phase === 'glowing'}
     <div class="important-glow"></div>
     <img
@@ -1103,7 +1110,8 @@
 
 <style>
   .overlay-artist-widget,
-  .overlay-vanorthon-widget {
+  .overlay-vanorthon-widget,
+  .overlay-stock-ticker-widget {
     position: absolute;
     z-index: 100;
   }
