@@ -806,6 +806,7 @@
   });
 
   onDestroy(() => {
+    chatBulletBackend?.destroy();
     songAudioEngine?.unload();
   });
 

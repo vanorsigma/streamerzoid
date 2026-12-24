@@ -2,6 +2,7 @@ import { makeAnimatedSprite, fetchAnimatedTextures, random, contrastColorFor } f
 import {
   Application,
   Assets,
+  CanvasSource,
   Container,
   Graphics,
   Sprite,
@@ -14,16 +15,29 @@ import { LRUCache } from '$lib/LRUcache';
 import { getFontUrl, getUserFontStyle } from '$lib/api/font';
 import type { BulletEffect } from '$lib/bus/messages';
 import { isImageBulletPart, isTextBulletPart, type BulletPart } from './parsing-core';
+import { advanceSnowflake, type Snowflake } from './snow';
 
 const PADDING = 5;
 const CACHE_SIZE = 30;
 const BADGE_SIZE = 28;
 const BADGE_GAP = 4;
 const GIGANTIFY_SCALE = 20;
+const SNOW_TEXTURE_SIZE = 32;
+const MAX_SNOW_PARTICLES = 500;
+// Speeds are in pixels per 60fps ticker unit (Pixi deltaTime).
+const SNOW_EMIT_INTERVAL = 8;
+const SNOW_MIN_FALL_SPEED = 2;
+const SNOW_FALL_SPEED_RANGE = 2;
+const SNOW_DRIFT_SPEED = 0.5;
 
 interface BulletProperties {
   element: Container;
   rate: number;
+  snowAccumulator: number;
+}
+
+interface SnowParticle extends Snowflake {
+  sprite: Sprite;
 }
 
 export interface BulletOptions {
@@ -45,14 +59,20 @@ export abstract class BulletLayer {
     CACHE_SIZE
   );
   private badgeTextureCache = new LRUCache<Texture>(CACHE_SIZE);
+  private snowLayer = new Container();
+  private snowParticles: SnowParticle[] = [];
+  private snowTexture: Texture | null = null;
+  private readonly snowEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly onTick = (time: Ticker) => this.drawFrameLoop(time);
 
   constructor(app: Application) {
     this.app = app;
-    this.app.ticker.add((time: Ticker) => this.drawFrameLoop(time));
+    this.app.stage.addChildAt(this.snowLayer, 0);
+    this.app.ticker.add(this.onTick);
   }
 
   protected addBullet(element: Container, rate: number) {
-    this.bulletProperties.push({ element, rate });
+    this.bulletProperties.push({ element, rate, snowAccumulator: 0 });
   }
 
   private removeBullet(bullet: BulletProperties) {
@@ -60,14 +80,91 @@ export abstract class BulletLayer {
     this.bulletProperties = this.bulletProperties.filter((thing) => thing !== bullet);
   }
 
+  private clearSnow(): void {
+    for (const particle of this.snowParticles) {
+      particle.sprite.destroy();
+    }
+    this.snowParticles = [];
+  }
+
   deleteAllBullets(): void {
     for (const bulletProp of this.bulletProperties) {
       bulletProp.element.removeFromParent();
     }
     this.bulletProperties = [];
+    this.clearSnow();
+  }
+
+  destroy(): void {
+    this.app.ticker.remove(this.onTick);
+    this.deleteAllBullets();
+    this.snowLayer.destroy({ children: true });
+    this.snowTexture?.destroy(true);
+    this.snowTexture = null;
+  }
+
+  private getSnowTexture(): Texture {
+    if (this.snowTexture) return this.snowTexture;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = SNOW_TEXTURE_SIZE;
+    canvas.height = SNOW_TEXTURE_SIZE;
+    const ctx = canvas.getContext('2d')!;
+    const center = SNOW_TEXTURE_SIZE / 2;
+    ctx.fillStyle = 'rgb(255, 255, 255)';
+    ctx.beginPath();
+    ctx.arc(center, center, center, 0, Math.PI * 2);
+    ctx.fill();
+
+    const source = new CanvasSource({ resource: canvas, scaleMode: 'linear' });
+    this.snowTexture = new Texture({ source });
+    return this.snowTexture;
+  }
+
+  private spawnSnowParticle(bullet: BulletProperties): void {
+    if (this.snowParticles.length >= MAX_SNOW_PARTICLES) return;
+
+    const { minX, minY, width, height } = bullet.element.getBounds();
+    const { width: screenWidth, height: screenHeight } = this.app.screen;
+    const x = Math.min(Math.max(minX + random() * width, 0), screenWidth);
+    const y = Math.min(Math.max(minY + random() * height, 0), screenHeight);
+
+    const sprite = new Sprite(this.getSnowTexture());
+    sprite.anchor.set(0.5);
+    const size = 8 + random() * 10;
+    sprite.width = size;
+    sprite.height = size;
+    sprite.alpha = 0.5 + random() * 0.5;
+    sprite.position.set(x, y);
+    this.snowLayer.addChild(sprite);
+
+    this.snowParticles.push({
+      sprite,
+      x,
+      y,
+      vx: (random() - 0.5) * SNOW_DRIFT_SPEED,
+      vy: SNOW_MIN_FALL_SPEED + random() * SNOW_FALL_SPEED_RANGE
+    });
+  }
+
+  private updateSnow(deltaTime: number): void {
+    if (this.snowParticles.length === 0) return;
+    const screenHeight = this.app.screen.height;
+    this.snowParticles = this.snowParticles.filter((particle) => {
+      if (advanceSnowflake(particle, deltaTime, screenHeight)) {
+        particle.sprite.position.set(particle.x, particle.y);
+        return true;
+      }
+      particle.sprite.destroy();
+      return false;
+    });
   }
 
   private drawFrameLoop(time: Ticker): void {
+    if (this.snowEnabled) {
+      this.updateSnow(time.deltaTime);
+    }
+
     for (const bulletProp of this.bulletProperties) {
       const offset = time.deltaTime * bulletProp.rate * 0.5;
 
@@ -75,6 +172,15 @@ export abstract class BulletLayer {
 
       if (bulletProp.element.x <= -bulletProp.element.width) {
         this.removeBullet(bulletProp);
+        continue;
+      }
+
+      if (this.snowEnabled) {
+        bulletProp.snowAccumulator += time.deltaTime;
+        while (bulletProp.snowAccumulator >= SNOW_EMIT_INTERVAL) {
+          bulletProp.snowAccumulator -= SNOW_EMIT_INTERVAL;
+          this.spawnSnowParticle(bulletProp);
+        }
       }
     }
   }

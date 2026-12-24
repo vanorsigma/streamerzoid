@@ -125,7 +125,7 @@ export class StartingSoonBulletContainer extends BulletLayer {
       clearTimeout(this.imageSpawnTimer);
       this.imageSpawnTimer = null;
     }
-    this.deleteAllBullets();
     this.imageTextureCache.clear();
+    super.destroy();
   }
 }
