@@ -366,6 +366,10 @@ export const configSchema = [
           makiWidgetY: 540,
           makiWidgetWidth: 800,
           makiWidgetHeight: 400,
+          karmaX: 860,
+          karmaY: 160,
+          karmaWidth: 525,
+          karmaHeight: 320,
           vanorthonX: 20,
           vanorthonY: 120,
           vanorthonWidth: 360,
@@ -419,6 +423,7 @@ export const configSchema = [
       { id: 'wheel', label: 'Gamba wheel', prefix: 'wheel', origin: 'center' },
       { id: 'stockTicker', label: 'Stock ticker', prefix: 'stockTicker', origin: 'topLeft' },
       { id: 'maki', label: 'Maki text box', prefix: 'makiWidget', origin: 'center' },
+      { id: 'karma', label: 'Karma scale', prefix: 'karma', origin: 'center' },
       { id: 'vanorthon', label: 'Vanorthon progress', prefix: 'vanorthon', origin: 'topLeft' }
     ],
     objectFields: [
@@ -671,6 +676,42 @@ export const configSchema = [
         label: 'Maki text box height',
         default: 400,
         min: 0,
+        max: 1080,
+        step: 1
+      },
+      {
+        key: 'karmaX',
+        kind: 'number',
+        label: 'Karma scale X (center)',
+        default: 860,
+        min: 0,
+        max: 1920,
+        step: 1
+      },
+      {
+        key: 'karmaY',
+        kind: 'number',
+        label: 'Karma scale Y (center)',
+        default: 160,
+        min: 0,
+        max: 1080,
+        step: 1
+      },
+      {
+        key: 'karmaWidth',
+        kind: 'number',
+        label: 'Karma scale width',
+        default: 525,
+        min: 20,
+        max: 1920,
+        step: 1
+      },
+      {
+        key: 'karmaHeight',
+        kind: 'number',
+        label: 'Karma scale height',
+        default: 320,
+        min: 20,
         max: 1080,
         step: 1
       },

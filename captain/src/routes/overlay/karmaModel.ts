@@ -7,6 +7,34 @@ export interface ScaleSpriteAdjustmentNumbers {
   rightBowlPosition: { x: number; y: number };
 }
 
+export interface KarmaBounds {
+  minX: number;
+  minY: number;
+  width: number;
+  height: number;
+}
+
+export interface KarmaPlacement {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+export function calculateKarmaPlacement(
+  bounds: KarmaBounds,
+  pos: { karmaX: number; karmaY: number; karmaWidth: number; karmaHeight: number }
+): KarmaPlacement {
+  if (bounds.width <= 0 || bounds.height <= 0) {
+    return { scale: 0, x: pos.karmaX, y: pos.karmaY };
+  }
+  const scale = Math.min(pos.karmaWidth / bounds.width, pos.karmaHeight / bounds.height);
+  return {
+    scale,
+    x: pos.karmaX - (bounds.minX + bounds.width / 2) * scale,
+    y: pos.karmaY - (bounds.minY + bounds.height / 2) * scale
+  };
+}
+
 export function scurve(x: number, k = 20) {
   const t = Math.max(0.0, Math.min(x, 1.0));
   return Math.pow(t, k) / (Math.pow(t, k) + Math.pow(1 - t, k));

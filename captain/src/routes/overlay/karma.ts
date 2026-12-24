@@ -13,12 +13,17 @@ import {
 import { filters, Sound, sound } from '@pixi/sound';
 import gsap from 'gsap';
 import { getOverlayConfig } from './constants';
-import { karmaStore } from './stores';
+import { karmaStore, positionStore } from './stores';
 import {
   calculateAdjustmentNumbers,
+  calculateKarmaPlacement,
   scurve,
+  type KarmaBounds,
   type ScaleSpriteAdjustmentNumbers
 } from './karmaModel';
+import type { OverlayPositionsConfig } from '$lib/config';
+
+const KARMA_BASE_SCALE = 5;
 
 interface ScaleSpriteCollection {
   body: Sprite;
@@ -37,6 +42,8 @@ export class KarmaContainer implements OverlayObserver {
   private currentKarma: number = 0;
   private updateGlobalKarma: (karma: number) => void;
   private collection: ScaleSpriteCollection | null = null;
+  private bounds: KarmaBounds = { minX: 0, minY: 0, width: 0, height: 0 };
+  private positions: OverlayPositionsConfig | null = null;
   private showTimeout: NodeJS.Timeout | null = null;
   private clip: Sound | null = null;
 
@@ -55,11 +62,16 @@ export class KarmaContainer implements OverlayObserver {
         this.updateScale(karma - oldKarma, message);
       }
     });
+    positionStore.subscribe((positions) => {
+      this.positions = positions;
+      this.applyPositions();
+    });
     this.initLater();
   }
 
   async initLater() {
     this.collection = await this.loadScaleSprites();
+    this.applyPositions();
     this.clip = Sound.from('/judgement.m4a');
     console.log('KarmaContainer initialized');
   }
@@ -85,6 +97,7 @@ export class KarmaContainer implements OverlayObserver {
       clearTimeout(this.showTimeout);
     }
 
+    const scaleRatio = this.collection.container.scale.x / KARMA_BASE_SCALE;
     const currentAngle = this.collection.handle.rotation;
     const adjustmentNumber = calculateAdjustmentNumbers(
       this.currentKarma,
@@ -97,7 +110,7 @@ export class KarmaContainer implements OverlayObserver {
     const totalKarmaText = new Text();
     totalKarmaText.text = this.currentKarma.toFixed(2);
     totalKarmaText.style = new TextStyle({
-      fontSize: 72,
+      fontSize: 72 * scaleRatio,
       stroke: 'black',
       fill: 'white'
     });
@@ -110,7 +123,7 @@ export class KarmaContainer implements OverlayObserver {
     const newKarmaText = new Text();
     newKarmaText.text = `${isNewKarmaPositive ? '+' : ''}${diffKarma.toFixed(2)}`;
     newKarmaText.style = new TextStyle({
-      fontSize: 54,
+      fontSize: 54 * scaleRatio,
       stroke: 'black',
       fill: isNewKarmaPositive ? 'green' : 'red'
     });
@@ -149,6 +162,15 @@ export class KarmaContainer implements OverlayObserver {
       });
       tl.to(newKarmaText, { alpha: 0 }).to(totalKarmaText, { alpha: 0 }, '<');
     }, 5000);
+  }
+
+  private applyPositions() {
+    if (this.collection === null || this.positions === null) return;
+    const { container } = this.collection;
+    const placement = calculateKarmaPlacement(this.bounds, this.positions);
+    container.scale.set(placement.scale);
+    container.x = placement.x;
+    container.y = placement.y;
   }
 
   private resetScale() {
@@ -273,9 +295,6 @@ export class KarmaContainer implements OverlayObserver {
     leftFire.position = { x: -20, y: 0 };
     rightFire.position = { x: 21, y: 0 };
 
-    container.scale = 5.0;
-    container.x = (this.app.canvas.width - container.width) / 2;
-
     leftFire.animationSpeed = 0.25;
     rightFire.animationSpeed = 0.25;
     leftFire.scale = 0.3;
@@ -285,6 +304,14 @@ export class KarmaContainer implements OverlayObserver {
 
     leftFire.play();
     rightFire.play();
+
+    const bounds = container.getLocalBounds();
+    this.bounds = {
+      minX: bounds.minX,
+      minY: bounds.minY,
+      width: bounds.width,
+      height: bounds.height
+    };
 
     return {
       body,

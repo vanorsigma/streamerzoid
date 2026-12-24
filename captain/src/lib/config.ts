@@ -288,6 +288,10 @@ export interface OverlayPositionsConfig {
   makiWidgetY: number;
   makiWidgetWidth: number;
   makiWidgetHeight: number;
+  karmaX: number;
+  karmaY: number;
+  karmaWidth: number;
+  karmaHeight: number;
   vanorthonX: number;
   vanorthonY: number;
   vanorthonWidth: number;
