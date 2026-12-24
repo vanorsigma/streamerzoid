@@ -4,6 +4,7 @@
   import { isSongControlMessage, isSongCompleteMessage } from '$lib/songs/messages';
   import { isFakerMessage } from '$lib/bus/messages';
   import { createFakeMessage } from '$lib/bus/fakeMessage';
+  import { random } from '$lib/utils';
   import { PUBLIC_TARGET_CHANNEL_ID } from '$env/static/public';
   import { createBus } from './bus';
   import { createTwitchClient } from './twitch';
@@ -42,6 +43,15 @@
   let animFrame: number;
 
   let startingSoonImages: StartingSoonArtEntry[] = $state([]);
+  let festivities = $state('none');
+  const snowflakes = Array.from({ length: 50 }, () => ({
+    left: `${random() * 100}%`,
+    size: `${6 + random() * 8}px`,
+    duration: `${8 + random() * 10}s`,
+    delay: `-${random() * 15}s`,
+    drift: `${-30 + random() * 60}px`,
+    opacity: 0.5 + random() * 0.5
+  }));
   let bulletDiv: HTMLDivElement;
   let bulletBackend: StartingSoonBulletContainer | null = null;
   let gameApplication: Application | null = null;
@@ -191,6 +201,7 @@
         const imgRes = await fetch('/api/config/startingsoon');
         const imgData = await imgRes.json();
         startingSoonImages = imgData.images ?? [];
+        festivities = imgData.festivities ?? 'none';
         if (bulletBackend && startingSoonImages.length > 0) {
           bulletBackend.setImages(startingSoonImages);
         }
@@ -378,6 +389,23 @@
 </script>
 
 <div class="startingsoon">
+  {#if festivities === 'christmas'}
+    <div class="snow-layer" aria-hidden="true">
+      {#each snowflakes as flake}
+        <span
+          class="snowflake"
+          style:left={flake.left}
+          style:width={flake.size}
+          style:height={flake.size}
+          style:opacity={flake.opacity}
+          style:animation-duration={flake.duration}
+          style:animation-delay={flake.delay}
+          style:--drift={flake.drift}
+        ></span>
+      {/each}
+    </div>
+  {/if}
+
   <div class="visuals-layer" class:visible={showVisuals}>
     <Visualizer {analyser} />
   </div>
@@ -432,6 +460,36 @@
     align-items: center;
     justify-content: center;
     font-family: 'Fredoka One', sans-serif;
+  }
+
+  .snow-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .snowflake {
+    position: absolute;
+    top: -10vh;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    animation-name: snow-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes snow-fall {
+    to {
+      transform: translateY(115vh) translateX(var(--drift, 0px));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .snow-layer {
+      display: none;
+    }
   }
 
   .visuals-layer {

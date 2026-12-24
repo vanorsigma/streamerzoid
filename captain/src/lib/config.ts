@@ -304,6 +304,7 @@ export interface StartingSoonArtEntry {
 }
 
 export interface StartingSoonConfig {
+  festivities: string;
   images: StartingSoonArtEntry[];
 }
 

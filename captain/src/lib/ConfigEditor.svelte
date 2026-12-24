@@ -54,6 +54,13 @@
     data = data;
   }
 
+  function setChildValue(fieldKey: string, childKey: string, value: unknown) {
+    setNested(data, fieldKey, {
+      ...(data[fieldKey] as Record<string, unknown>),
+      [childKey]: value
+    });
+  }
+
   function addListItem(arrKey: string, defaultItem: unknown) {
     const arr = (data[arrKey] as unknown[]) ?? [];
     data[arrKey] = [...arr, defaultItem];
@@ -109,10 +116,10 @@
       Show secrets
     </label>
     <div class="collapse-all-row">
-      <button type="button" class="add-btn" on:click={() => setAllCollapsed(false)}
+      <button type="button" class="add-btn" onclick={() => setAllCollapsed(false)}
         >Expand all</button
       >
-      <button type="button" class="remove-btn" on:click={() => setAllCollapsed(true)}
+      <button type="button" class="remove-btn" onclick={() => setAllCollapsed(true)}
         >Collapse all</button
       >
     </div>
@@ -126,8 +133,8 @@
               class="legend-toggle"
               role="button"
               tabindex="0"
-              on:click={() => toggle(field.key)}
-              on:keydown={toggleOnKey(field.key)}
+              onclick={() => toggle(field.key)}
+              onkeydown={toggleOnKey(field.key)}
               >{collapsed[field.key] ? '▶' : '▼'}
               {field.label}</span
             >
@@ -145,7 +152,7 @@
                   value={getNested(data, field.key)
                     ? ((getNested(data, field.key) as Record<string, unknown>)[child.key] ?? '')
                     : ''}
-                  on:input={(e) => {
+                  oninput={(e) => {
                     const obj = {
                       ...((getNested(data, field.key) as Record<string, unknown>) ?? {})
                     };
@@ -168,8 +175,8 @@
                 class="optional-title collapsible-toggle"
                 role="button"
                 tabindex="0"
-                on:click={() => toggle(field.key)}
-                on:keydown={toggleOnKey(field.key)}
+                onclick={() => toggle(field.key)}
+                onkeydown={toggleOnKey(field.key)}
                 >{collapsed[field.key] ? '▶' : '▼'}
                 {field.label}</span
               >
@@ -181,7 +188,7 @@
                     <button
                       type="button"
                       class="preset-btn"
-                      on:click={() => applyPreset(field.key, p)}>{p.label}</button
+                      onclick={() => applyPreset(field.key, p)}>{p.label}</button
                     >
                   {/each}
                 </div>
@@ -201,8 +208,8 @@
               class="optional-title collapsible-toggle"
               role="button"
               tabindex="0"
-              on:click={() => toggle(field.key)}
-              on:keydown={toggleOnKey(field.key)}>{collapsed[field.key] ? '▶' : '▼'}</span
+              onclick={() => toggle(field.key)}
+              onkeydown={toggleOnKey(field.key)}>{collapsed[field.key] ? '▶' : '▼'}</span
             >
             <label>
               {#if !field.alwaysPresent}
@@ -210,7 +217,7 @@
                   type="checkbox"
                   disabled={field.dependsOn ? !data[field.dependsOn] : false}
                   checked={data[field.key] !== undefined}
-                  on:change={(e) => {
+                  onchange={(e) => {
                     if (e.currentTarget.checked) {
                       enableOptional(field.key);
                     } else {
@@ -230,10 +237,8 @@
             {#if field.presets?.length}
               <div class="preset-row">
                 {#each field.presets as p}
-                  <button
-                    type="button"
-                    class="preset-btn"
-                    on:click={() => applyPreset(field.key, p)}>{p.label}</button
+                  <button type="button" class="preset-btn" onclick={() => applyPreset(field.key, p)}
+                    >{p.label}</button
                   >
                 {/each}
               </div>
@@ -248,8 +253,8 @@
                           class="legend-toggle"
                           role="button"
                           tabindex="0"
-                          on:click={() => toggle(`${field.key}.${child.key}`)}
-                          on:keydown={toggleOnKey(`${field.key}.${child.key}`)}
+                          onclick={() => toggle(`${field.key}.${child.key}`)}
+                          onkeydown={toggleOnKey(`${field.key}.${child.key}`)}
                           >{collapsed[`${field.key}.${child.key}`] ? '▶' : '▼'}
                           {child.label}</span
                         >
@@ -261,7 +266,7 @@
                               type="text"
                               placeholder={child.placeholder}
                               value={item}
-                              on:input={(e) => {
+                              oninput={(e) => {
                                 const parent = data[field.key] as Record<string, unknown>;
                                 const arr = [...((parent[child.key] as string[]) ?? [])];
                                 arr[i] = e.currentTarget.value;
@@ -273,7 +278,7 @@
                             <button
                               type="button"
                               class="remove-btn"
-                              on:click={() => {
+                              onclick={() => {
                                 const parent = data[field.key] as Record<string, unknown>;
                                 const arr = [...((parent[child.key] as string[]) ?? [])];
                                 parent[child.key] = [...arr.slice(0, i), ...arr.slice(i + 1)];
@@ -286,7 +291,7 @@
                         <button
                           type="button"
                           class="add-btn"
-                          on:click={() => {
+                          onclick={() => {
                             const parent = data[field.key] as Record<string, unknown>;
                             const arr = [...((parent[child.key] as string[]) ?? [])];
                             parent[child.key] = [...arr, ''];
@@ -303,8 +308,8 @@
                           class="legend-toggle"
                           role="button"
                           tabindex="0"
-                          on:click={() => toggle(`${field.key}.${child.key}`)}
-                          on:keydown={toggleOnKey(`${field.key}.${child.key}`)}
+                          onclick={() => toggle(`${field.key}.${child.key}`)}
+                          onkeydown={toggleOnKey(`${field.key}.${child.key}`)}
                           >{collapsed[`${field.key}.${child.key}`] ? '▶' : '▼'}
                           {child.label}</span
                         >
@@ -318,7 +323,7 @@
                                   <input
                                     type="checkbox"
                                     checked={!!item[subField.key]}
-                                    on:change={(e) => {
+                                    onchange={(e) => {
                                       const parent = data[field.key] as Record<string, unknown>;
                                       const arr = [
                                         ...((parent[child.key] as Record<string, unknown>[]) ?? [])
@@ -344,7 +349,7 @@
                                     step={subField.step}
                                     placeholder={subField.placeholder}
                                     value={(item[subField.key] as string | number) ?? ''}
-                                    on:input={(e) => {
+                                    oninput={(e) => {
                                       const parent = data[field.key] as Record<string, unknown>;
                                       const arr = [
                                         ...((parent[child.key] as Record<string, unknown>[]) ?? [])
@@ -367,7 +372,7 @@
                             <button
                               type="button"
                               class="remove-btn"
-                              on:click={() => {
+                              onclick={() => {
                                 const parent = data[field.key] as Record<string, unknown>;
                                 const arr = [
                                   ...((parent[child.key] as Record<string, unknown>[]) ?? [])
@@ -382,7 +387,7 @@
                         <button
                           type="button"
                           class="add-btn"
-                          on:click={() => {
+                          onclick={() => {
                             const parent = data[field.key] as Record<string, unknown>;
                             const arr = [
                               ...((parent[child.key] as Record<string, unknown>[]) ?? [])
@@ -410,7 +415,7 @@
                         value={((data[field.key] as Record<string, unknown>)[
                           child.key
                         ] as number) ?? ''}
-                        on:input={(e) => {
+                        oninput={(e) => {
                           const parent = data[field.key] as Record<string, unknown>;
                           parent[child.key] = parseFloat(e.currentTarget.value);
                           data[field.key] = parent;
@@ -423,7 +428,7 @@
                       <input
                         type="checkbox"
                         checked={!!(data[field.key] as Record<string, unknown>)[child.key]}
-                        on:change={(e) => {
+                        onchange={(e) => {
                           const parent = data[field.key] as Record<string, unknown>;
                           parent[child.key] = e.currentTarget.checked;
                           data[field.key] = parent;
@@ -443,32 +448,36 @@
                           value={((data[field.key] as Record<string, unknown>)[
                             child.key
                           ] as string) ?? ''}
-                          on:input={(e) => {
-                            const parent = data[field.key] as Record<string, unknown>;
-                            parent[child.key] = e.currentTarget.value;
-                            data[field.key] = parent;
-                            data = data;
-                          }}
+                          oninput={(e) =>
+                            setChildValue(field.key, child.key, e.currentTarget.value)}
                         />
                       </div>
                     </label>
                   {:else}
+                    {@const childValue =
+                      ((data[field.key] as Record<string, unknown>)[child.key] as string) ?? ''}
                     <label>
                       {child.label}
                       {child.required ? '*' : ''}
-                      <input
-                        type="text"
-                        placeholder={child.placeholder}
-                        value={((data[field.key] as Record<string, unknown>)[
-                          child.key
-                        ] as string) ?? ''}
-                        on:input={(e) => {
-                          const parent = data[field.key] as Record<string, unknown>;
-                          parent[child.key] = e.currentTarget.value;
-                          data[field.key] = parent;
-                          data = data;
-                        }}
-                      />
+                      {#if child.options?.length}
+                        <select
+                          value={childValue}
+                          onchange={(e) =>
+                            setChildValue(field.key, child.key, e.currentTarget.value)}
+                        >
+                          {#each child.options as option}
+                            <option value={option}>{option}</option>
+                          {/each}
+                        </select>
+                      {:else}
+                        <input
+                          type="text"
+                          placeholder={child.placeholder}
+                          value={childValue}
+                          oninput={(e) =>
+                            setChildValue(field.key, child.key, e.currentTarget.value)}
+                        />
+                      {/if}
                     </label>
                   {/if}
                 {/each}
@@ -483,8 +492,8 @@
               class="legend-toggle"
               role="button"
               tabindex="0"
-              on:click={() => toggle(field.key)}
-              on:keydown={toggleOnKey(field.key)}
+              onclick={() => toggle(field.key)}
+              onkeydown={toggleOnKey(field.key)}
               >{collapsed[field.key] ? '▶' : '▼'}
               {field.label}</span
             >
@@ -496,7 +505,7 @@
                   type="text"
                   placeholder={field.placeholder}
                   value={item}
-                  on:input={(e) => {
+                  oninput={(e) => {
                     const arr = [...((data[field.key] as string[]) ?? [])];
                     arr[i] = e.currentTarget.value;
                     setNested(data, field.key, arr);
@@ -505,11 +514,11 @@
                 <button
                   type="button"
                   class="remove-btn"
-                  on:click={() => removeListItem(field.key, i)}>×</button
+                  onclick={() => removeListItem(field.key, i)}>×</button
                 >
               </div>
             {/each}
-            <button type="button" class="add-btn" on:click={() => addListItem(field.key, '')}
+            <button type="button" class="add-btn" onclick={() => addListItem(field.key, '')}
               >+ Add</button
             >
           {/if}
@@ -521,8 +530,8 @@
               class="legend-toggle"
               role="button"
               tabindex="0"
-              on:click={() => toggle(field.key)}
-              on:keydown={toggleOnKey(field.key)}
+              onclick={() => toggle(field.key)}
+              onkeydown={toggleOnKey(field.key)}
               >{collapsed[field.key] ? '▶' : '▼'}
               {field.label}</span
             >
@@ -537,7 +546,7 @@
                       type="text"
                       placeholder={child.placeholder}
                       value={(item[child.key] as string) ?? ''}
-                      on:input={(e) => {
+                      oninput={(e) => {
                         const arr = [...((data[field.key] as Record<string, unknown>[]) ?? [])];
                         arr[i] = { ...arr[i], [child.key]: e.currentTarget.value };
                         setNested(data, field.key, arr);
@@ -548,14 +557,14 @@
                 <button
                   type="button"
                   class="remove-btn"
-                  on:click={() => removeListItem(field.key, i)}>×</button
+                  onclick={() => removeListItem(field.key, i)}>×</button
                 >
               </div>
             {/each}
             <button
               type="button"
               class="add-btn"
-              on:click={() =>
+              onclick={() =>
                 addListItem(field.key, defaultForListObject(field.listObjectFields ?? []))}
             >
               + Add
@@ -572,7 +581,7 @@
             step={field.step}
             placeholder={field.placeholder}
             value={data[field.key] as number}
-            on:input={(e) => setNested(data, field.key, parseFloat(e.currentTarget.value))}
+            oninput={(e) => setNested(data, field.key, parseFloat(e.currentTarget.value))}
           />
         </label>
       {:else if field.kind === 'boolean'}
@@ -580,7 +589,7 @@
           <input
             type="checkbox"
             checked={!!data[field.key]}
-            on:change={(e) => setNested(data, field.key, e.currentTarget.checked)}
+            onchange={(e) => setNested(data, field.key, e.currentTarget.checked)}
           />
           {field.label}
         </label>
@@ -592,7 +601,7 @@
             type={showSecrets ? 'text' : 'password'}
             placeholder={field.placeholder}
             value={(data[field.key] as string) ?? ''}
-            on:input={(e) => setNested(data, field.key, e.currentTarget.value)}
+            oninput={(e) => setNested(data, field.key, e.currentTarget.value)}
           />
         </label>
       {:else}
@@ -603,7 +612,7 @@
             type="text"
             placeholder={field.placeholder}
             value={(data[field.key] as string) ?? ''}
-            on:input={(e) => setNested(data, field.key, e.currentTarget.value)}
+            oninput={(e) => setNested(data, field.key, e.currentTarget.value)}
           />
         </label>
       {/if}
@@ -680,7 +689,8 @@
   }
 
   input[type='text'],
-  input[type='number'] {
+  input[type='number'],
+  select {
     padding: 4px;
     border: 1px solid #ccc;
     border-radius: 3px;

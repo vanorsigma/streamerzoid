@@ -756,9 +756,16 @@ export const configSchema = [
   {
     key: 'startingSoonConfig',
     kind: 'optional-object',
-    label: 'Starting Soon images',
+    label: 'Starting Soon',
     alwaysPresent: true,
     objectFields: [
+      {
+        key: 'festivities',
+        kind: 'text',
+        label: 'Festivities',
+        default: 'none',
+        options: ['none', 'christmas']
+      },
       {
         key: 'images',
         kind: 'list-of-objects',

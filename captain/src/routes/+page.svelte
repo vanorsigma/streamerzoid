@@ -418,6 +418,10 @@
 
 <section>
   <h2>Songs</h2>
+  <p class="song-prefixes">
+    Manual IDs: YouTube videos use <code>yt-&lt;videoId&gt;</code>, YouTube playlist entries use
+    <code>ytpl-&lt;videoId&gt;</code>.
+  </p>
   <div class="songs-controls">
     <div class="songs-row">
       <select bind:value={selectedProviderId} onchange={fetchSongs}>
@@ -618,6 +622,12 @@
   .save-status {
     margin-left: 0.5em;
     font-size: 0.85em;
+  }
+
+  .song-prefixes {
+    margin: 0;
+    font-size: 0.85em;
+    color: #666;
   }
 
   .songs-controls {

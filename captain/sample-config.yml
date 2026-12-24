@@ -1,4 +1,5 @@
 # startingSoonConfig:
+#   festivities: none # none | christmas
 #   images:
 #     - file: artwork.png
 #       artist: Artist Name
