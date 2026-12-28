@@ -1,7 +1,15 @@
 import os
+from typing import Annotated
 
 import aiohttp
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+)
 from pydantic.alias_generators import to_camel
 from pydantic_ai.settings import ThinkingEffort
 
@@ -12,15 +20,38 @@ class MakiConfig(BaseModel):
     twitch_client_id: str
     twitch_client_secret: str
     broadcaster_name: str
-    openrouter_api_key: str
-    maki_model: str
-    max_tokens: int
+    openrouter_api_key: Annotated[str, StringConstraints(strip_whitespace=True)]
+    decision_model: str = "google/gemini-decision-2"
+    low_effort_model: str = "google/gemini-3.1-flash-lite"
+    medium_effort_model: str = "google/gemini-3.5-flash-lite"
+    high_effort_model: str = "google/gemini-helium"
+    max_tokens: int = Field(ge=1)
     reasoning_effort: ThinkingEffort = "medium"
     communication_bus_url: str
     screenshot_monitor: str = "HDMI-A-1"
     text_speed: int = 30
     title_prefix: str = ""
     ignored_users: list[str] = Field(default_factory=list)
+
+    @field_validator(
+        "decision_model",
+        "low_effort_model",
+        "medium_effort_model",
+        "high_effort_model",
+    )
+    @classmethod
+    def _strip_or_default_model(cls, value: str, info: ValidationInfo) -> str:
+        stripped = value.strip()
+        if not stripped and info.field_name is not None:
+            default = cls.model_fields[info.field_name].default
+            assert isinstance(default, str)
+            return default
+        provider, sep, model = stripped.partition("/")
+        if not sep or not provider or not model:
+            raise ValueError(
+                f"Model ID {stripped!r} must be in 'provider/model' format"
+            )
+        return stripped
 
 
 class BotToken(BaseModel):
@@ -53,7 +84,9 @@ async def fetch_maki_config() -> MakiConfig:
             "Populate makiConfig in captain/config.yml."
         )
     print(
-        f"[CONFIG] Obtained config: model={maki_cfg.get('makiModel')}, broadcaster={maki_cfg.get('broadcasterName')}"
+        f"[CONFIG] Obtained config: decision={maki_cfg.get('decisionModel')}, "
+        f"low={maki_cfg.get('lowEffortModel')}, medium={maki_cfg.get('mediumEffortModel')}, "
+        f"high={maki_cfg.get('highEffortModel')}, broadcaster={maki_cfg.get('broadcasterName')}"
     )
     parsed = MakiConfig(**maki_cfg, ignored_users=data.get("ignoredUsers") or [])
     print(f"[CONFIG] Parsed config successfully")

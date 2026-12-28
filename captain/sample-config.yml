@@ -14,7 +14,10 @@ makiConfig:
   twitchClientSecret: ''
   broadcasterName: 'vanorsigma'
   openrouterApiKey: ''
-  makiModel: 'google/gemini-3.8-flash'
+  decisionModel: 'google/gemini-decision-2'
+  lowEffortModel: 'google/gemini-3.1-flash-lite'
+  mediumEffortModel: 'google/gemini-3.5-flash-lite'
+  highEffortModel: 'google/gemini-helium'
   maxTokens: 1024
   reasoningEffort: 'medium'
   communicationBusUrl: 'ws://localhost:3001/senders'

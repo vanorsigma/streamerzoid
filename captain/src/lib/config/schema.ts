@@ -109,10 +109,28 @@ export const configSchema = [
         placeholder: 'sk-or-v1-...'
       },
       {
-        key: 'makiModel',
+        key: 'decisionModel',
         kind: 'text',
-        label: 'Maki Model',
-        default: 'google/gemini-3.8-flash'
+        label: 'Decision Model',
+        default: 'google/gemini-decision-2'
+      },
+      {
+        key: 'lowEffortModel',
+        kind: 'text',
+        label: 'Low Effort Model',
+        default: 'google/gemini-3.1-flash-lite'
+      },
+      {
+        key: 'mediumEffortModel',
+        kind: 'text',
+        label: 'Medium Effort Model',
+        default: 'google/gemini-3.5-flash-lite'
+      },
+      {
+        key: 'highEffortModel',
+        kind: 'text',
+        label: 'High Effort Model',
+        default: 'google/gemini-helium'
       },
       { key: 'maxTokens', kind: 'number', label: 'Max Tokens', default: 1024, min: 1, step: 1 },
       {

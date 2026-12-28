@@ -325,7 +325,10 @@ export interface MakiConfig {
   twitchClientSecret: string;
   broadcasterName: string;
   openrouterApiKey: string;
-  makiModel: string;
+  decisionModel: string;
+  lowEffortModel: string;
+  mediumEffortModel: string;
+  highEffortModel: string;
   maxTokens: number;
   reasoningEffort: string;
   communicationBusUrl: string;

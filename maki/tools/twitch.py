@@ -347,11 +347,14 @@ class TwitchTool:
             ]
         )
 
-    async def perform_chatter_command(self, command: str) -> None:
+    async def perform_chatter_command(self, command: str) -> bool:
         """Twitch Tool: Performs a chatter command.
 
         Args:
             command: A chatter command to perform. This MUST be one of the chatters found in get_chatter_commands.
+
+        Returns:
+            bool: Whether the command was sent successfully
         """
         if command not in list(
             command.get("name") for command in self.chatter_commands
@@ -369,9 +372,10 @@ class TwitchTool:
             )
         except Exception:
             print(f"[TOOL] Could not send chat message {command}")
-            return
+            return False
 
         print(f"[TOOL] Sent command {command} successfully")
+        return True
 
     async def change_title(self, title: str) -> None:
         """Twitch Tool: Changes the stream title.

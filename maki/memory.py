@@ -161,6 +161,12 @@ class Memory:
             ttl_days=TTL_DAYS,
         )
 
+    def update_api_key(self, api_key: str) -> None:
+        cleaned = api_key.strip()
+        if cleaned and cleaned != self._api_key:
+            self._api_key = cleaned
+            self._client = None
+
     def _get_client(self) -> AsyncOpenAI:
         if self._client is None:
             self._client = AsyncOpenAI(

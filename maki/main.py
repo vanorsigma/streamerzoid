@@ -1,27 +1,14 @@
-import typing
 import typer
 import asyncio
 
-from config import fetch_maki_config, fetch_bot_token, MakiConfig
+from config import fetch_maki_config, fetch_bot_token
 from deps import MakiDeps
-from actions import TerminatingAction
 from memory import Memory
+from router import MakiRouter
 from tools.communication import Communication
 from wakeword.wakeword import Wakeword
-from prompts import PERSONALITY_PROMPT, TERMINATION_PROTOCOL
 from triggers import VadTrigger, AutonomousTrigger
-from triggers.base import TriggerContext
-from pydantic_ai import (
-    Agent,
-    BinaryContent,
-    ModelSettings,
-    RunContext,
-    UsageLimits,
-)
-from pydantic_ai.messages import ModelResponse
-from pydantic_ai.models.openrouter import OpenRouterModel
 from pydantic_ai.native_tools import WebFetchTool, WebSearchTool
-from pydantic_ai.providers.openrouter import OpenRouterProvider
 from rich.console import Console
 
 from tools.twitch import TwitchChatClient, TwitchTool
@@ -31,104 +18,8 @@ from tools.summary import StreamSummary
 from logger import install_console_hijack, broadcast_logs
 from shared.bus_receiver import run_receiver
 
-MAX_REQUESTS = 7
-
 app = typer.Typer()
 console = Console()
-
-
-async def _step(
-    agent: Agent[MakiDeps, TerminatingAction],
-    deps: MakiDeps,
-    ctx: TriggerContext,
-) -> list:
-    prompt_size = len(ctx.prompt)
-    print(
-        f"[CORE] Agent step starting: prompt_type={ctx.modality}, prompt_size={prompt_size}"
-    )
-
-    if ctx.modality == "text":
-        prompt_str = typing.cast(str, ctx.prompt)
-        user_content: typing.Any = prompt_str
-        deps.recall_context = await deps.memory.recall(prompt_str)
-        asyncio.create_task(deps.memory.prune_expired())
-    else:
-        prompt_bytes = typing.cast(bytes, ctx.prompt)
-        user_content = BinaryContent(prompt_bytes, media_type="audio/wav")
-        deps.recall_context = ""
-
-    result = await agent.run(
-        [user_content],
-        deps=deps,
-        usage_limits=UsageLimits(request_limit=MAX_REQUESTS),
-    )
-    tool_names = set()
-    for msg in result.all_messages():
-        if isinstance(msg, ModelResponse):
-            for tc in msg.tool_calls:
-                tool_names.add(tc.tool_name)
-    tools_str = f", tools={sorted(tool_names)}" if tool_names else ""
-    print(f"[CORE] Agent step complete: {result.usage}{tools_str}")
-    return result.all_messages()
-
-
-def _build_agent(config: MakiConfig, tools: list) -> Agent[MakiDeps, TerminatingAction]:
-    print(
-        f"[CORE] Building agent: model={config.maki_model}, max_tokens={config.max_tokens}, "
-        f"reasoning_effort={config.reasoning_effort}, {len(tools)} tools"
-    )
-    ollama_model = OpenRouterModel(
-        model_name=config.maki_model,
-        provider=OpenRouterProvider(api_key=config.openrouter_api_key),
-    )
-
-    agent = Agent(
-        ollama_model,
-        tools=tools,
-        output_type=TerminatingAction,
-        model_settings=ModelSettings(
-            max_tokens=config.max_tokens,
-            parallel_tool_calls=False,
-            thinking=config.reasoning_effort,
-        ),
-        end_strategy="early",
-        retries=3,
-        deps_type=MakiDeps,
-    )
-
-    @agent.system_prompt
-    async def stream_context(ctx: RunContext[MakiDeps]) -> str:
-        base = await ctx.deps.twitch.get_prompt_ctx()
-        t3 = ctx.deps.twitch_chat.get_tier3_messages()
-        t3_block = (
-            "Tier 3 subscriber messages for your consideration "
-            "(you may factor these in but are not obliged to obey):\n"
-            + ("\n".join(f"- {m['user']}: {m['message']}" for m in t3) or "(none)")
-        )
-        recall_text = ctx.deps.recall_context
-        recall_block = ""
-        if recall_text:
-            recall_block = (
-                "\n\nRelevant long-term memories (JSON list, newest first):\n"
-                + recall_text
-            )
-        addendum_label = ""
-        if ctx.deps.trigger_context and ctx.deps.trigger_context.addendum_prompt:
-            addendum_label = ctx.deps.trigger_context.addendum_prompt + "\n\n"
-        return (
-            PERSONALITY_PROMPT
-            + "\n\n"
-            + addendum_label
-            + TERMINATION_PROTOCOL
-            + "\n\n"
-            + base
-            + recall_block
-            + "\n\n"
-            + t3_block
-        )
-
-    print(f"[CORE] Agent built successfully")
-    return agent
 
 
 async def _main():
@@ -170,30 +61,6 @@ async def _main():
         except Exception as e:
             print(f"[CORE] Failed to refresh bot token from bus notification: {e}")
 
-    async def _on_config(msg: dict) -> None:
-        config_data = msg.get("config")
-        if not isinstance(config_data, dict):
-            return
-        users = config_data.get("ignoredUsers")
-        if isinstance(users, list):
-            twitch_chat.set_ignored_users(users)
-            print(f"[CORE] Ignored users updated: {sorted(twitch_chat.ignored_users)}")
-
-        maki_cfg = config_data.get("makiConfig")
-        prefix = maki_cfg.get("titlePrefix") if isinstance(maki_cfg, dict) else None
-        if isinstance(prefix, str) and twitch.set_title_prefix(prefix):
-            print(f"[CORE] Title prefix updated: {twitch.title_prefix!r}")
-
-    _receiver_task = await run_receiver(
-        {
-            "tokenRefreshed": _on_token_refreshed,
-            "control": _on_control_important,
-            "config": _on_config,
-            "summary": summary.on_summary,
-        }
-    )
-    print("[CORE] Bus receiver started")
-
     deps = MakiDeps(
         config=config,
         twitch=twitch,
@@ -215,7 +82,41 @@ async def _main():
     )
     print(f"[CORE] {len(all_tools)} tools loaded")
 
-    agent = _build_agent(config, all_tools)
+    router = MakiRouter(
+        config=config,
+        all_tools=all_tools,
+        inform_output=communication.inform_output,
+        chatter_commands=twitch.chatter_commands,
+    )
+
+    async def _on_config(msg: dict) -> None:
+        config_data = msg.get("config")
+        if not isinstance(config_data, dict):
+            return
+        users = config_data.get("ignoredUsers")
+        if isinstance(users, list):
+            twitch_chat.set_ignored_users(users)
+            print(f"[CORE] Ignored users updated: {sorted(twitch_chat.ignored_users)}")
+
+        maki_cfg = config_data.get("makiConfig")
+        if not isinstance(maki_cfg, dict):
+            return
+        prefix = maki_cfg.get("titlePrefix")
+        if isinstance(prefix, str) and twitch.set_title_prefix(prefix):
+            print(f"[CORE] Title prefix updated: {twitch.title_prefix!r}")
+        if router.apply_config_update(maki_cfg):
+            deps.config = router.config
+            memory.update_api_key(router.config.openrouter_api_key)
+
+    _receiver_task = await run_receiver(
+        {
+            "tokenRefreshed": _on_token_refreshed,
+            "control": _on_control_important,
+            "config": _on_config,
+            "summary": summary.on_summary,
+        }
+    )
+    print("[CORE] Bus receiver started")
 
     wakeword = Wakeword()
 
@@ -336,7 +237,7 @@ async def _main():
 
                     current_priority = ctx.priority
                     deps.trigger_context = ctx
-                    current_task = asyncio.create_task(_step(agent, deps, ctx))
+                    current_task = asyncio.create_task(router.step(deps, ctx))
 
                 arm_tasks[trigger] = asyncio.create_task(trigger.arm())
 
