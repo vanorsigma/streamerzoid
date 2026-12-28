@@ -50,6 +50,9 @@ export function triggerBlackSilenceEffects(ws: WebSocket) {
   blackSilenceStore.increment();
   karmaStore.updateKarma(getOverlayConfig().blackSilenceConfig.karma, 'Black Silence');
   cancelBlackSilenceEffects(ws);
+  setTimeout(() => {
+    if (ws.readyState === WebSocket.OPEN) cancelBlackSilenceEffects(ws);
+  }, 2000);
 
   ws.send(
     JSON.stringify({

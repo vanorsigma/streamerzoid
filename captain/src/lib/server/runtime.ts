@@ -78,9 +78,6 @@ function handleControl(msg: ControlMessage) {
     case 'cancel':
       controller.cancel();
       break;
-    case 'blackSilence':
-      controller.trinketController?.enable(controller.trinketController?.enabled);
-      break;
     case 'setEnabled':
       controller.setEnabled(msg.enabled ?? !controller.enabled);
       break;

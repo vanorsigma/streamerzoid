@@ -33,6 +33,7 @@
   import { getOverlayConfig, applyOverlayConfig } from './constants';
   import { Commands } from './commands';
   import { CutSessionGateExemption } from './commands/cutSessionGateExemption';
+  import { triggerBlackSilenceEffects } from './commands/handlers/redeems';
   import {
     pollStore,
     predictionStore,
@@ -391,6 +392,9 @@
         if (commands && dispatchers && commands.importantActive) {
           commands.endImportant(dispatchers, PUBLIC_TARGET_CHANNEL_ID);
         }
+      }
+      if (data?.type === 'control' && data?.op === 'blackSilence') {
+        if (busWs.readyState === WebSocket.OPEN) triggerBlackSilenceEffects(busWs);
       }
       if (data?.type === 'control' && data?.op === 'screenshot') {
         if (data.screenshotActive === true) {
