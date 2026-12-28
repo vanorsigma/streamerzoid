@@ -1,3 +1,0 @@
-# Kiki
-
-dumb ai cat
