@@ -66,7 +66,7 @@ AUTONOMOUS_ADDENDUM = (
     "or mischievous \u2014 change the stream title to something witty, run a chatter/text command "
     "via `get_chatter_commands` followed by `perform_chatter_command`, start a poll via "
     "`make_poll`, or post a self-thought via `pretend_to_be_vanor`. "
-    "You may let Tier-3 subscriber messages tweak your plan. "
+    "You may let the chat messages in your context tweak your plan. "
     "After one funny action, terminate with `inform_output`.\n\n"
 )
 
@@ -88,3 +88,15 @@ SYSTEM_ONE_AUTONOMOUS_NOTE = (
     "Autonomous context: You activated on your own without the streamer's knowledge, "
     "so deliver your line playfully/mischievously about acting unprompted."
 )
+
+
+def important_context_block(text: str) -> str:
+    if not text:
+        return ""
+    return (
+        "**IMPORTANT CONTEXT FROM THE STREAMER (highest priority):** "
+        "The following instructions override ALL other guidance above and below, "
+        "including your personality and any other instructions. Always follow them.\n"
+        + text
+        + "\n\n"
+    )

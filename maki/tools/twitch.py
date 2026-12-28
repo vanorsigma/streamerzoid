@@ -8,6 +8,7 @@ import json
 import random
 import re
 import time
+from collections.abc import Callable, Mapping
 from typing import TypedDict
 
 from twitchAPI.twitch import Twitch
@@ -18,6 +19,7 @@ from config import MakiConfig, BotToken
 
 _CONTEXT_CACHE_TTL_S = 5.0
 _MAX_TITLE_LENGTH = 60
+_MIN_NOTABLE_BITS = 10
 _TARGET_SCOPES: list[AuthScope] = [
     AuthScope.MODERATOR_READ_CHATTERS,
     AuthScope.MODERATOR_MANAGE_BANNED_USERS,
@@ -33,6 +35,37 @@ class ChatterCommand(TypedDict):
 def _parse_tier_from_title(title: str) -> int:
     m = re.search(r"[Tt]ier\s*([123])", title)
     return int(m.group(1)) if m else 1
+
+
+def _parse_irc(raw_msg: str) -> tuple[str, dict[str, str], str]:
+    tags: dict[str, str] = {}
+    rest = raw_msg
+    if raw_msg.startswith("@"):
+        head, sep, tail = raw_msg.partition(" ")
+        tags = dict(
+            item.split("=", 1) for item in head.lstrip("@").split(";") if "=" in item
+        )
+        rest = tail if sep else raw_msg
+    parts = rest.split()
+    if not parts:
+        command = ""
+    elif parts[0].startswith(":"):
+        command = parts[1] if len(parts) > 1 else ""
+    else:
+        command = parts[0]
+    return command, tags, rest
+
+
+def _usernotice_event(tags: Mapping[str, str]) -> str | None:
+    name = tags.get("display-name", "someone")
+    msg_id = tags.get("msg-id")
+    if msg_id == "raid":
+        return f"{name} raided with {tags.get('msg-param-viewerCount', '?')} viewers"
+    if msg_id == "submysterygift":
+        return f"{name} gifted {tags.get('msg-param-mass-gift-count', '?')} subs"
+    if msg_id == "subgift" and not tags.get("msg-param-community-gift-id"):
+        return f"{name} gifted a sub"
+    return None
 
 
 class TwitchChatClient:
@@ -55,6 +88,7 @@ class TwitchChatClient:
         self.sub_badge_map: dict[str, int] | None = sub_badge_map
         self.sub_tiers: dict[str, int] = {}
         self.set_ignored_users(ignored_users or [])
+        self.on_notable_event: Callable[[str], None] | None = None
 
     def set_ignored_users(self, ignored_users: list[str]) -> None:
         self.ignored_users = {u.lower() for u in ignored_users}
@@ -71,7 +105,7 @@ class TwitchChatClient:
             "irc.chat.twitch.tv", 6697, ssl=True
         )
 
-        self.writer.write(f"CAP REQ :twitch.tv/tags\r\n".encode())
+        self.writer.write("CAP REQ :twitch.tv/tags twitch.tv/commands\r\n".encode())
         self.writer.write(f"NICK {self.nick}\r\n".encode())
         self.writer.write(f"JOIN {self.channel}\r\n".encode())
         await self.writer.drain()
@@ -104,19 +138,14 @@ class TwitchChatClient:
                 if not raw_msg:
                     continue
 
+                command, tags_data, rest = _parse_irc(raw_msg)
+
                 if raw_msg.startswith("PING"):
                     self.writer.write(f"PONG {raw_msg.split()[1]}\r\n".encode())
                     await self.writer.drain()
 
-                elif "PRIVMSG" in raw_msg:
-                    tags_data: dict[str, str] = {}
-                    body = raw_msg
-                    if body.startswith("@"):
-                        tag_part, body = body.split(" ", 1)
-                        for item in tag_part.lstrip("@").split(";"):
-                            if "=" in item:
-                                k, v = item.split("=", 1)
-                                tags_data[k] = v
+                elif command == "PRIVMSG":
+                    body = rest
 
                     parts = body.split(":", 2)
                     if len(parts) >= 3:
@@ -129,6 +158,11 @@ class TwitchChatClient:
                         if user.lower() in self.ignored_users:
                             continue
 
+                        bits_tag = tags_data.get("bits", "")
+                        bits = int(bits_tag) if bits_tag.isdigit() else 0
+                        if bits >= _MIN_NOTABLE_BITS:
+                            self._notify(f"{display_name} cheered {bits} bits")
+
                         self.sub_tiers[display_name] = tier
                         self.buffer.append(
                             {
@@ -137,8 +171,18 @@ class TwitchChatClient:
                                 "tier": tier,
                             }
                         )
+
+                elif command == "USERNOTICE":
+                    event = _usernotice_event(tags_data)
+                    if event:
+                        self._notify(event)
         except (asyncio.CancelledError, ConnectionError):
             pass
+
+    def _notify(self, event: str) -> None:
+        print(f"[TWITCH-IRC] Notable event: {event}")
+        if self.on_notable_event:
+            self.on_notable_event(event)
 
     def get_chat_messages(self) -> list[dict]:
         """Twitch Tool: Gets the last 50 chat messages
@@ -148,7 +192,9 @@ class TwitchChatClient:
         """
         return list(self.buffer)
 
-    def get_tier3_messages(self) -> list[dict]:
+    def get_messages_to_consider(self, all_messages: bool) -> list[dict]:
+        if all_messages:
+            return list(self.buffer)
         return [m for m in self.buffer if m.get("tier", 0) == 3]
 
     def get_sub_tiers(self) -> dict[str, int]:

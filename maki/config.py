@@ -1,5 +1,6 @@
 import os
-from typing import Annotated
+from typing import Annotated, Any, Self
+from urllib.parse import urlsplit
 
 import aiohttp
 from pydantic import (
@@ -7,8 +8,10 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationError,
     ValidationInfo,
     field_validator,
+    model_validator,
 )
 from pydantic.alias_generators import to_camel
 from pydantic_ai.settings import ThinkingEffort
@@ -32,6 +35,13 @@ class MakiConfig(BaseModel):
     text_speed: int = 30
     title_prefix: str = ""
     ignored_users: list[str] = Field(default_factory=list)
+    consider_all_messages: bool = False
+    important_context: str = ""
+    mcp_servers: list[str] = Field(default_factory=list)
+    autonomous_mean_s: int = Field(default=900, ge=1)
+    autonomous_sd_s: int = Field(default=300, ge=0)
+    autonomous_min_s: int = Field(default=1, ge=1)
+    autonomous_max_s: int = Field(default=1800, ge=1)
 
     @field_validator(
         "decision_model",
@@ -52,6 +62,41 @@ class MakiConfig(BaseModel):
                 f"Model ID {stripped!r} must be in 'provider/model' format"
             )
         return stripped
+
+    @field_validator("mcp_servers")
+    @classmethod
+    def _clean_mcp_servers(cls, value: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for raw in value:
+            entry = raw.strip()
+            if not entry:
+                continue
+            parsed = urlsplit(entry)
+            if parsed.scheme not in ("http", "https") or not parsed.hostname:
+                raise ValueError(
+                    f"MCP server URL {entry!r} must be an http:// or https:// URL with a host"
+                )
+            if any(char.isspace() for char in entry):
+                raise ValueError(
+                    f"MCP server URL {entry!r} must not contain whitespace"
+                )
+            try:
+                parsed.port
+            except ValueError as exc:
+                raise ValueError(
+                    f"MCP server URL {entry!r} has an invalid port"
+                ) from exc
+            cleaned.append(entry)
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_autonomous_bounds(self) -> Self:
+        if self.autonomous_min_s > self.autonomous_max_s:
+            raise ValueError(
+                f"autonomous_min_s ({self.autonomous_min_s}) must be <= "
+                f"autonomous_max_s ({self.autonomous_max_s})"
+            )
+        return self
 
 
 class BotToken(BaseModel):
@@ -109,3 +154,42 @@ async def fetch_bot_token() -> BotToken:
     bot_token = BotToken(**data)
     print(f"[CONFIG] Obtained bot token: scopes={bot_token.scope}")
     return bot_token
+
+
+if __name__ == "__main__":
+    base: dict[str, Any] = dict(
+        twitch_client_id="id",
+        twitch_client_secret="secret",
+        broadcaster_name="streamer",
+        openrouter_api_key="key",
+        communication_bus_url="ws://localhost:3001/senders",
+        max_tokens=1024,
+    )
+    valid = MakiConfig(
+        **base,
+        mcp_servers=[" ", " http://localhost:8000/mcp ", "https://x/mcp"],
+    )
+    assert valid.mcp_servers == ["http://localhost:8000/mcp", "https://x/mcp"]
+    for bad in (
+        "ftp://x/mcp",
+        "http:///mcp",
+        "notaurl",
+        "http://exa mple/mcp",
+        "http://x:notaport/mcp",
+        "http://localhost:99999/mcp",
+    ):
+        try:
+            MakiConfig(**base, mcp_servers=[bad])
+        except ValidationError:
+            pass
+        else:
+            raise AssertionError(f"expected ValidationError for {bad!r}")
+    try:
+        MakiConfig(**base, autonomous_min_s=10, autonomous_max_s=5)
+    except ValidationError:
+        pass
+    else:
+        raise AssertionError("expected ValidationError for inverted bounds")
+    equal_bounds = MakiConfig(**base, autonomous_min_s=5, autonomous_max_s=5)
+    assert equal_bounds.autonomous_min_s == equal_bounds.autonomous_max_s == 5
+    print("config self-check passed")

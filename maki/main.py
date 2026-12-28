@@ -1,11 +1,11 @@
 import typer
 import asyncio
 
-from config import fetch_maki_config, fetch_bot_token
+from config import MakiConfig, fetch_maki_config, fetch_bot_token
 from deps import MakiDeps
 from memory import Memory
 from router import MakiRouter
-from tools.communication import Communication
+from tools.communication import Communication, set_important_guard
 from wakeword.wakeword import Wakeword
 from triggers import VadTrigger, AutonomousTrigger
 from pydantic_ai.native_tools import WebFetchTool, WebSearchTool
@@ -21,6 +21,15 @@ from shared.bus_receiver import run_receiver
 
 app = typer.Typer()
 console = Console()
+
+
+def _autonomous_timing(cfg: MakiConfig) -> tuple[int, ...]:
+    return (
+        cfg.autonomous_mean_s,
+        cfg.autonomous_sd_s,
+        cfg.autonomous_min_s,
+        cfg.autonomous_max_s,
+    )
 
 
 async def _main():
@@ -45,23 +54,7 @@ async def _main():
     print("[CORE] Console hijack installed, log broadcast task created")
 
     _IMPORTANT_ACTIVE = False
-
-    async def _on_control_important(msg: dict) -> None:
-        nonlocal _IMPORTANT_ACTIVE
-        if msg.get("op") != "important":
-            return
-        _IMPORTANT_ACTIVE = bool(msg.get("importantActive"))
-        communication.set_important_guard(_IMPORTANT_ACTIVE)
-        print(f"[CORE] Important mode {'enabled' if _IMPORTANT_ACTIVE else 'disabled'}")
-
-    async def _on_token_refreshed(msg: dict) -> None:
-        print("[CORE] Received tokenRefreshed bus message, re-fetching bot token")
-        try:
-            new_token = await fetch_bot_token()
-            await twitch.apply_refreshed_token(new_token)
-            print("[CORE] Bot token updated from Captain")
-        except Exception as e:
-            print(f"[CORE] Failed to refresh bot token from bus notification: {e}")
+    current_task: asyncio.Task | None = None
 
     deps = MakiDeps(
         config=config,
@@ -71,6 +64,33 @@ async def _main():
         screenshot=screenshot,
         memory=memory,
     )
+
+    autonomous = AutonomousTrigger(lambda: deps.config)
+
+    def _sync_autonomous_pause() -> None:
+        autonomous.set_paused(
+            _IMPORTANT_ACTIVE or (current_task is not None and not current_task.done())
+        )
+
+    _sync_autonomous_pause()
+
+    async def _on_control_important(msg: dict) -> None:
+        nonlocal _IMPORTANT_ACTIVE
+        if msg.get("op") != "important":
+            return
+        _IMPORTANT_ACTIVE = bool(msg.get("importantActive"))
+        set_important_guard(_IMPORTANT_ACTIVE)
+        print(f"[CORE] Important mode {'enabled' if _IMPORTANT_ACTIVE else 'disabled'}")
+        _sync_autonomous_pause()
+
+    async def _on_token_refreshed(msg: dict) -> None:
+        print("[CORE] Received tokenRefreshed bus message, re-fetching bot token")
+        try:
+            new_token = await fetch_bot_token()
+            await twitch.apply_refreshed_token(new_token)
+            print("[CORE] Bot token updated from Captain")
+        except Exception as e:
+            print(f"[CORE] Failed to refresh bot token from bus notification: {e}")
 
     all_tools = (
         twitch.get_twitch_tools()
@@ -107,8 +127,11 @@ async def _main():
         prefix = maki_cfg.get("titlePrefix")
         if isinstance(prefix, str) and twitch.set_title_prefix(prefix):
             print(f"[CORE] Title prefix updated: {twitch.title_prefix!r}")
+        old = deps.config
         if router.apply_config_update(maki_cfg):
             deps.config = router.config
+            if _autonomous_timing(old) != _autonomous_timing(deps.config):
+                autonomous.reschedule()
             memory.update_api_key(router.config.openrouter_api_key)
 
     def _on_summary(msg: dict) -> None:
@@ -126,6 +149,7 @@ async def _main():
     print("[CORE] Bus receiver started")
 
     wakeword = Wakeword()
+    twitch_chat.on_notable_event = autonomous.fire_early
 
     print("[CORE] Connecting to Twitch IRC")
     await twitch_chat.connect(asyncio.get_running_loop())
@@ -170,11 +194,10 @@ async def _main():
 
     triggers = [
         VadTrigger(wakeword=wakeword, communication=communication),
-        AutonomousTrigger(),
+        autonomous,
     ]
 
     arm_tasks: dict = {}
-    current_task: asyncio.Task | None = None
     current_priority: int = -1
 
     try:
@@ -200,6 +223,7 @@ async def _main():
                         console.log(f"[CORE] Step failed: {e}")
                     current_task = None
                     current_priority = -1
+                    _sync_autonomous_pause()
                     try:
                         await communication.inform_activated(False)
                     except Exception:
@@ -241,10 +265,12 @@ async def _main():
                             await communication.inform_activated(False)
                         except Exception:
                             pass
+                        _sync_autonomous_pause()
 
                     current_priority = ctx.priority
                     deps.trigger_context = ctx
                     current_task = asyncio.create_task(router.step(deps, ctx))
+                    _sync_autonomous_pause()
 
                 arm_tasks[trigger] = asyncio.create_task(trigger.arm())
 

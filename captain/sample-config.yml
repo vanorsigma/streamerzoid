@@ -22,6 +22,14 @@ makiConfig:
   reasoningEffort: 'medium'
   communicationBusUrl: 'ws://localhost:3001/senders'
   screenshotMonitor: 'HDMI-A-1'
+  titlePrefix: ''
+  considerAllMessages: false
+  importantContext: ''
+  mcpServers: []
+  autonomousMeanS: 900
+  autonomousSdS: 300
+  autonomousMinS: 1
+  autonomousMaxS: 1800
 distractConfig:
   distractCooldown: 1800
   distractChance: 0.001
@@ -273,7 +281,7 @@ soundEffects:
   - tag: '(sneeze)'
     filePath: 'https://www.myinstants.com/media/sounds/mococo-cute-sneeze.mp3'
 redeemConfig:
-  redeems:
+  redeems: []
     # - id: '<reward-id-from-get-api/twitch/rewards>'
     #   kind: addPoints
     #   amount: 1000

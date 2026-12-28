@@ -469,6 +469,14 @@
                             <option value={option}>{option}</option>
                           {/each}
                         </select>
+                      {:else if child.multiline}
+                        <textarea
+                          rows="6"
+                          placeholder={child.placeholder}
+                          value={childValue}
+                          oninput={(e) =>
+                            setChildValue(field.key, child.key, e.currentTarget.value)}
+                        ></textarea>
                       {:else}
                         <input
                           type="text"
@@ -690,6 +698,7 @@
 
   input[type='text'],
   input[type='number'],
+  textarea,
   select {
     padding: 4px;
     border: 1px solid #ccc;

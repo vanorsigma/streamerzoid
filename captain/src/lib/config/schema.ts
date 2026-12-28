@@ -37,6 +37,12 @@ export interface FieldSchema {
   max?: number;
   step?: number;
   placeholder?: string;
+  /** Render a text field as a multi-line textarea */
+  multiline?: boolean;
+  /** Require http(s) URLs with a non-empty hostname */
+  url?: boolean;
+  /** Number must be <= this sibling field's value in the same object */
+  lteKey?: string;
   /** Allowed values; when set, text and secret fields must match one of them */
   options?: readonly string[];
   required?: boolean;
@@ -160,7 +166,61 @@ export const configSchema = [
         min: 1,
         step: 1
       },
-      { key: 'titlePrefix', kind: 'text', label: 'Title Prefix', default: '' }
+      { key: 'titlePrefix', kind: 'text', label: 'Title Prefix', default: '' },
+      {
+        key: 'considerAllMessages',
+        kind: 'boolean',
+        label: 'Consider All Chat Messages (not just Tier 3)',
+        default: false
+      },
+      {
+        key: 'importantContext',
+        kind: 'text',
+        label: 'Important Context (always overrides other guidance)',
+        default: '',
+        multiline: true,
+        placeholder: 'instructions Maki must always prioritise'
+      },
+      {
+        key: 'mcpServers',
+        kind: 'list-of-text',
+        label: 'MCP Server URLs (streamable HTTP)',
+        placeholder: 'http://localhost:8000/mcp',
+        url: true
+      },
+      {
+        key: 'autonomousMeanS',
+        kind: 'number',
+        label: 'Autonomous Mean Delay (s)',
+        default: 900,
+        min: 1,
+        step: 1
+      },
+      {
+        key: 'autonomousSdS',
+        kind: 'number',
+        label: 'Autonomous Delay Std Dev (s)',
+        default: 300,
+        min: 0,
+        step: 1
+      },
+      {
+        key: 'autonomousMinS',
+        kind: 'number',
+        label: 'Autonomous Min Delay (s)',
+        default: 1,
+        min: 1,
+        step: 1,
+        lteKey: 'autonomousMaxS'
+      },
+      {
+        key: 'autonomousMaxS',
+        kind: 'number',
+        label: 'Autonomous Max Delay (s)',
+        default: 1800,
+        min: 1,
+        step: 1
+      }
     ]
   },
   {

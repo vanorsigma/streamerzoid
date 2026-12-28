@@ -335,6 +335,13 @@ export interface MakiConfig {
   screenshotMonitor: string;
   textSpeed: number;
   titlePrefix: string;
+  considerAllMessages: boolean;
+  importantContext: string;
+  mcpServers: string[];
+  autonomousMeanS: number;
+  autonomousSdS: number;
+  autonomousMinS: number;
+  autonomousMaxS: number;
 }
 
 export interface RedeemEntry {
