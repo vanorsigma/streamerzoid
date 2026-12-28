@@ -60,7 +60,7 @@ class Route(UseEnumMemberDocstrings, StrEnum):
     """Which execution path and effort tier handles the request."""
 
     SYSTEM_ONE = "system_one"
-    """Handle directly in System One: needs no external lookups, screenshots, chat inspection, moderation/timeouts, polls, predictions, title changes, self-thoughts, stream summary, random numbers, memory, or multi-step reasoning — only a fixed zero-argument chatter command or a quick yes/no verdict and reaction."""
+    """Handle directly in System One: needs no external lookups, screenshots, chat inspection, moderation/timeouts, polls, predictions, title changes, self-thoughts, stream summary, random numbers, memory/active events, or multi-step reasoning — only a fixed zero-argument chatter command or a quick yes/no verdict and reaction."""
 
     SYSTEM_TWO_LOW = "system_two_low"
     """Escalate to System Two (low effort): general knowledge lookup, figuring out what is on the screen, or timing out named people in chat."""

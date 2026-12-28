@@ -15,6 +15,7 @@ from tools.twitch import TwitchChatClient, TwitchTool
 from tools.random_tool import random_tools
 from tools.screenshot import ScreenshotTool
 from tools.summary import StreamSummary
+from tools.active_events import ActiveEvents
 from logger import install_console_hijack, broadcast_logs
 from shared.bus_receiver import run_receiver
 
@@ -35,6 +36,7 @@ async def _main():
     communication = Communication(config)
     screenshot = ScreenshotTool(config, communication)
     summary = StreamSummary()
+    active_events = ActiveEvents()
 
     memory = Memory(config.openrouter_api_key)
 
@@ -76,6 +78,7 @@ async def _main():
         + screenshot.get_tools()
         + communication.get_tools()
         + summary.get_tools()
+        + active_events.get_tools()
         + twitch_chat.get_twitch_tools()
         + memory.get_tools()
         + [WebSearchTool, WebFetchTool]
@@ -108,12 +111,16 @@ async def _main():
             deps.config = router.config
             memory.update_api_key(router.config.openrouter_api_key)
 
+    def _on_summary(msg: dict) -> None:
+        summary.on_summary(msg)
+        active_events.on_summary(msg)
+
     _receiver_task = await run_receiver(
         {
             "tokenRefreshed": _on_token_refreshed,
             "control": _on_control_important,
             "config": _on_config,
-            "summary": summary.on_summary,
+            "summary": _on_summary,
         }
     )
     print("[CORE] Bus receiver started")
