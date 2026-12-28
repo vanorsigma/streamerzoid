@@ -88,10 +88,15 @@ class TwitchChatClient:
         self.sub_badge_map: dict[str, int] | None = sub_badge_map
         self.sub_tiers: dict[str, int] = {}
         self.set_ignored_users(ignored_users or [])
+        self.bot_login: str = ""
         self.on_notable_event: Callable[[str], None] | None = None
+        self.on_chat_message: Callable[[str, str], None] | None = None
 
     def set_ignored_users(self, ignored_users: list[str]) -> None:
         self.ignored_users = {u.lower() for u in ignored_users}
+
+    def set_bot_login(self, login: str) -> None:
+        self.bot_login = login.lower()
 
     def set_sub_badge_map(self, m: dict[str, int]) -> None:
         self.sub_badge_map = m
@@ -155,7 +160,10 @@ class TwitchChatClient:
                         badges = tags_data.get("badges", "")
                         tier = self._extract_subscriber_tier(badges)
 
-                        if user.lower() in self.ignored_users:
+                        user_lower = user.lower()
+                        if user_lower in self.ignored_users or (
+                            self.bot_login and user_lower == self.bot_login
+                        ):
                             continue
 
                         bits_tag = tags_data.get("bits", "")
@@ -171,6 +179,8 @@ class TwitchChatClient:
                                 "tier": tier,
                             }
                         )
+                        if self.on_chat_message:
+                            self.on_chat_message(display_name, content)
 
                 elif command == "USERNOTICE":
                     event = _usernotice_event(tags_data)
@@ -216,6 +226,7 @@ class TwitchTool:
         self.twitch: Twitch | None = None
         self.broadcaster_id = ""
         self.moderator_id = ""
+        self.bot_login = ""
         self.chatter_commands: list[ChatterCommand] = []
         self._chatter_cache: tuple[float, dict[str, str]] | None = None
         self._channel_cache: tuple[float, tuple[str, str]] | None = None
@@ -262,6 +273,7 @@ class TwitchTool:
 
             self.broadcaster_id = target_user_info.id
             self.moderator_id = my_info.id
+            self.bot_login = my_info.login.lower()
             self.twitch = client
 
             print(

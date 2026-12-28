@@ -9,6 +9,7 @@ from typing import Literal
 
 class Priority:
     AUTONOMOUS = 10
+    CHAT_KEYWORD = 50
     VAD = 100
 
 

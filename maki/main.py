@@ -7,7 +7,7 @@ from memory import Memory
 from router import MakiRouter
 from tools.communication import Communication, set_important_guard
 from wakeword.wakeword import Wakeword
-from triggers import VadTrigger, AutonomousTrigger
+from triggers import AutonomousTrigger, ChatKeywordTrigger, VadTrigger
 from pydantic_ai.native_tools import WebFetchTool, WebSearchTool
 from rich.console import Console
 
@@ -66,6 +66,7 @@ async def _main():
     )
 
     autonomous = AutonomousTrigger(lambda: deps.config)
+    chat_keyword = ChatKeywordTrigger()
 
     def _sync_autonomous_pause() -> None:
         autonomous.set_paused(
@@ -99,6 +100,7 @@ async def _main():
         + communication.get_tools()
         + summary.get_tools()
         + active_events.get_tools()
+        + chat_keyword.get_tools()
         + twitch_chat.get_twitch_tools()
         + memory.get_tools()
         + [WebSearchTool, WebFetchTool]
@@ -150,12 +152,14 @@ async def _main():
 
     wakeword = Wakeword()
     twitch_chat.on_notable_event = autonomous.fire_early
+    twitch_chat.on_chat_message = chat_keyword.on_chat_message
 
     print("[CORE] Connecting to Twitch IRC")
     await twitch_chat.connect(asyncio.get_running_loop())
 
     print("[CORE] Fetching subscriber badge map")
     await twitch._lazy_init()
+    twitch_chat.set_bot_login(twitch.bot_login)
     sub_badge_map = await twitch._fetch_subscriber_badge_map()
     twitch_chat.set_sub_badge_map(sub_badge_map)
 
@@ -195,6 +199,7 @@ async def _main():
     triggers = [
         VadTrigger(wakeword=wakeword, communication=communication),
         autonomous,
+        chat_keyword,
     ]
 
     arm_tasks: dict = {}
