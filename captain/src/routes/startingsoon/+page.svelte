@@ -2,8 +2,9 @@
   import { onMount } from 'svelte';
   import type { SongData } from '$lib/songs/types';
   import { isSongControlMessage, isSongCompleteMessage } from '$lib/songs/messages';
-  import { isFakerMessage } from '$lib/bus/messages';
+  import { isConfigUpdatedMessage, isFakerMessage } from '$lib/bus/messages';
   import { createFakeMessage } from '$lib/bus/fakeMessage';
+  import { parseConfig } from '$lib/config';
   import { random } from '$lib/utils';
   import { PUBLIC_TARGET_CHANNEL_ID } from '$env/static/public';
   import { createBus } from './bus';
@@ -184,6 +185,7 @@
   onMount(() => {
     console.log('StartingSoon initializing...');
     let twitchClient: ReturnType<typeof createTwitchClient>;
+    let configBroadcastReceived = false;
 
     (async () => {
       try {
@@ -201,7 +203,10 @@
         const imgRes = await fetch('/api/config/startingsoon');
         const imgData = await imgRes.json();
         startingSoonImages = imgData.images ?? [];
-        festivities = imgData.festivities ?? 'none';
+        if (!configBroadcastReceived) {
+          festivities = imgData.festivities ?? 'none';
+          bulletBackend?.setSnowEnabled(festivities === 'christmas');
+        }
         if (bulletBackend && startingSoonImages.length > 0) {
           bulletBackend.setImages(startingSoonImages);
         }
@@ -341,6 +346,10 @@
               spamTracker.stop();
             }
           });
+        } else if (isConfigUpdatedMessage(msg)) {
+          configBroadcastReceived = true;
+          festivities = parseConfig(msg.config).startingSoonConfig.festivities;
+          bulletBackend?.setSnowEnabled(festivities === 'christmas');
         } else if (isFakerMessage(msg)) {
           spamTracker.handleMessage(
             createFakeMessage(msg.text, msg.displayName, PUBLIC_TARGET_CHANNEL_ID)
@@ -364,6 +373,7 @@
     (async () => {
       gameApplication = await makeApplication(bulletDiv);
       bulletBackend = new StartingSoonBulletContainer(gameApplication);
+      bulletBackend.setSnowEnabled(festivities === 'christmas');
       if (startingSoonImages.length > 0) {
         bulletBackend.setImages(startingSoonImages);
       }

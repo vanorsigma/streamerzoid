@@ -292,6 +292,14 @@ export const COMMAND_DEFINITIONS = [
     needsBus: true
   }),
   defineCommand({
+    names: ['%padoru'],
+    section: section('padoruConfig', 'Padoru', [
+      { key: 'cost', kind: 'number', label: 'Cost', default: 500, min: 0, step: 1 }
+    ]),
+    gateMode: 'overlay',
+    cooldown: { global: 10000 }
+  }),
+  defineCommand({
     names: ['%points'],
     section: economyConfigSection,
     gateMode: 'overlay'
@@ -754,23 +762,30 @@ type _Expect<T extends true> = T;
 
 // Cooldown/chance schema keys derive from command names; duplicate names would
 // silently collide in the config schema. Fail the build if any two names match.
-type _AllCommandNames<Ds extends readonly CommandDefinition[]> = Ds extends readonly [
+type _HasDuplicateNames<
+  Names extends readonly string[],
+  Seen extends string = never
+> = Names extends readonly [infer H extends string, ...infer R extends string[]]
+  ? H extends Seen
+    ? true
+    : _HasDuplicateNames<R, Seen | H>
+  : false;
+
+type _AllUnique<
+  Ds extends readonly CommandDefinition[],
+  Seen extends string = never
+> = Ds extends readonly [
   infer D extends CommandDefinition,
   ...infer Rest extends readonly CommandDefinition[]
 ]
-  ? [...D['names'], ..._AllCommandNames<Rest>]
-  : [];
-
-type _AllUnique<
-  T extends readonly string[],
-  Seen extends readonly string[] = []
-> = T extends readonly [infer H extends string, ...infer R extends string[]]
-  ? H extends Seen[number]
+  ? _HasDuplicateNames<D['names']> extends true
     ? false
-    : _AllUnique<R, readonly [...Seen, H]>
+    : Extract<D['names'][number], Seen> extends never
+      ? _AllUnique<Rest, Seen | D['names'][number]>
+      : false
   : true;
 
-type _UniqueCommandNames = _Expect<_AllUnique<_AllCommandNames<typeof COMMAND_DEFINITIONS>>>;
+type _UniqueCommandNames = _Expect<_AllUnique<typeof COMMAND_DEFINITIONS>>;
 
 type NoPercent<N extends string> = N extends `%${infer R extends string}` ? R : N;
 

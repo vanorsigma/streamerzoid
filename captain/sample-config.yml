@@ -60,6 +60,8 @@ mistakeConfig:
   cost: 5000
   user: mr_auto
   karma: -200
+padoruConfig:
+  cost: 500
 showImageConfig:
   cost: 10000
   user: mayoigo_qwq

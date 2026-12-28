@@ -222,31 +222,16 @@ export function createMaxwellStore() {
   };
 }
 
-export function createBlackSilenceStore() {
-  let blackSilenceCount = $state(0);
+export function createCounterStore() {
+  let count = $state(0);
 
   function increment() {
-    blackSilenceCount++;
+    count++;
   }
 
   return {
     get count() {
-      return blackSilenceCount;
-    },
-    increment
-  };
-}
-
-export function createFlashbangStore() {
-  let flashbangTargetCount = $state(0);
-
-  function increment() {
-    flashbangTargetCount++;
-  }
-
-  return {
-    get count() {
-      return flashbangTargetCount;
+      return count;
     },
     increment
   };

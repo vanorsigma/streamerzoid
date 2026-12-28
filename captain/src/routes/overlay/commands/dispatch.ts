@@ -18,6 +18,7 @@ import type {
   OverlayMistakeConfig,
   OverlayMomentConfig,
   OverlayModerationConfig,
+  OverlayPadoruConfig,
   OverlayPlayAudioConfig,
   OverlayResetCooldownConfig,
   OverlaySelfThoughtConfig,
@@ -41,7 +42,8 @@ import {
   selfThoughtHandler,
   grayscaleHandler,
   cutHandler,
-  rotateHandler
+  rotateHandler,
+  padoruHandler
 } from './handlers/redeems';
 import { mediaHandler } from './handlers/media';
 import { summaryHandler } from './handlers/summariser';
@@ -161,6 +163,8 @@ export const COMMAND_HANDLERS: Partial<Record<ChatCommand, CommandRunner>> = {
   '%cut': (commands, dispatcher, message, config) =>
     cutHandler(dispatcher, message, commands.busWs!, commands, config as OverlayCutConfig),
   '%rotate': (commands, dispatcher, message) => rotateHandler(dispatcher, message, commands.busWs!),
+  '%padoru': (_commands, dispatcher, message, config) =>
+    padoruHandler(dispatcher, message, config as OverlayPadoruConfig),
   '%resetcooldown': (commands, dispatcher, message, config) =>
     resetCooldownHandler(commands, dispatcher, message, config as OverlayResetCooldownConfig),
   '%important': (commands, dispatcher, message) => commands.importantHandler(dispatcher, message),

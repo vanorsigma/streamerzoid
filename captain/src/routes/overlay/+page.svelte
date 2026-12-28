@@ -40,6 +40,7 @@
     blackSilenceStore,
     maxwellStore,
     mistakeStore,
+    padoruStore,
     showImageStore,
     showClipStore,
     playAudioStore,
@@ -110,6 +111,7 @@
   let captchaLeft = $state(0);
 
   let mistakeCount = $state(0);
+  let padoruCount = $state(0);
 
   let heartrateGraphParent: HTMLDivElement;
   let dispatchers: OverlayDispatchers | null = null;
@@ -527,6 +529,9 @@
         if (isConfigUpdatedMessage(data)) {
           try {
             applyOverlayConfig(data.config);
+            chatBulletBackend?.setSnowEnabled(
+              getOverlayConfig().startingSoonConfig.festivities === 'christmas'
+            );
           } catch (e) {
             console.warn('Failed to apply broadcast config:', e);
           }
@@ -708,6 +713,9 @@
     maxwellContainerInstance = new MaxwellContainer(gameApplication);
     chatBulletBackend = new ChatBulletContainer(dispatchers, PUBLIC_KIKI_API, gameApplication);
     chatBulletBackend.setBusSocket(busWs);
+    chatBulletBackend.setSnowEnabled(
+      getOverlayConfig().startingSoonConfig.festivities === 'christmas'
+    );
     console.log('Chat bullet container created');
     const _ = new KarmaContainer(dispatchers, gameApplication, karmaStore.updateKarma);
     console.log('Karma container created');
@@ -842,6 +850,10 @@
 
   function onMistakeDone() {
     mistakeCount = mistakeStore.count;
+  }
+
+  function onPadoruDone() {
+    padoruCount++;
   }
 
   function onClipEnded() {
@@ -986,6 +998,16 @@
         <source src={mistakeStore.variant === 0 ? '/mistake.webm' : '/mistake2.webm'} /> Video tag smile
       </video>
     </div>
+  {/if}
+  {#if padoruCount < padoruStore.count}
+    {#key padoruCount}
+      <div class="fullscreenvideo">
+        <!-- Direct src (not <source>) so load errors reach the video's onerror -->
+        <!-- svelte-ignore a11y_media_has_caption -->
+        <video autoplay src="/padoru.webm" onended={onPadoruDone} onerror={onPadoruDone}
+        ></video>
+      </div>
+    {/key}
   {/if}
   <div bind:this={chatBulletContainer} class="chatbullet"></div>
   {#if flashbangCount < flashbangStore.count}<div class="fullscreenvideo flashbang">

@@ -9,8 +9,7 @@ import {
   createShowImageStore,
   createMistakeStore,
   createMaxwellStore,
-  createBlackSilenceStore,
-  createFlashbangStore,
+  createCounterStore,
   createPollStore,
   createPredictionStore,
   createImportantStore,
@@ -22,8 +21,9 @@ import { createRaidStore } from './raid.svelte';
 
 export const pollStore = createPollStore();
 export const predictionStore = createPredictionStore();
-export const flashbangStore = createFlashbangStore();
-export const blackSilenceStore = createBlackSilenceStore();
+export const flashbangStore = createCounterStore();
+export const padoruStore = createCounterStore();
+export const blackSilenceStore = createCounterStore();
 export const maxwellStore = createMaxwellStore();
 export const mistakeStore = createMistakeStore();
 export const showImageStore = createShowImageStore();

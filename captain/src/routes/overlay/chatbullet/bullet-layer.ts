@@ -62,7 +62,7 @@ export abstract class BulletLayer {
   private snowLayer = new Container();
   private snowParticles: SnowParticle[] = [];
   private snowTexture: Texture | null = null;
-  private readonly snowEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private snowEnabled = false;
   private readonly onTick = (time: Ticker) => this.drawFrameLoop(time);
 
   constructor(app: Application) {
@@ -85,6 +85,11 @@ export abstract class BulletLayer {
       particle.sprite.destroy();
     }
     this.snowParticles = [];
+  }
+
+  setSnowEnabled(enabled: boolean): void {
+    this.snowEnabled = enabled && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!this.snowEnabled) this.clearSnow();
   }
 
   deleteAllBullets(): void {

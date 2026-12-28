@@ -225,6 +225,10 @@ export interface OverlayVoiceConfig {}
 
 export interface OverlayRestartConfig {}
 
+export interface OverlayPadoruConfig {
+  cost: number;
+}
+
 export interface StockBankruptcyRule {
   symbol: string;
   enabled: boolean;
@@ -391,6 +395,7 @@ export interface FullConfig {
   bidConfig?: OverlayBidConfig;
   voiceConfig?: OverlayVoiceConfig;
   restartConfig?: OverlayRestartConfig;
+  padoruConfig?: OverlayPadoruConfig;
   stockMarketConfig: OverlayStockMarketConfig;
   commandCooldownsConfig: OverlayCommandCooldownsConfig;
   userCommandCooldownsConfig: OverlayUserCommandCooldownsConfig;

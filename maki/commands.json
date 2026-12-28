@@ -42,5 +42,9 @@
     {
         "name": "%selfthought",
         "description": "Speak as Vanor."
+    },
+    {
+        "name": "%padoru",
+        "description": "Plays a short Padoru video on the overlay."
     }
 ]

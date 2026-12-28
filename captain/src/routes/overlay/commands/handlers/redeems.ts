@@ -10,6 +10,7 @@ import type {
   OverlayGrayscaleConfig,
   OverlayMaxwellConfig,
   OverlayMistakeConfig,
+  OverlayPadoruConfig,
   OverlaySelfThoughtConfig
 } from '$lib/config';
 import {
@@ -17,6 +18,7 @@ import {
   blackSilenceStore,
   maxwellStore,
   mistakeStore,
+  padoruStore,
   karmaStore,
   cutStore,
   rotateStore
@@ -258,6 +260,22 @@ export async function cutHandler(
   }
   console.debug('Cut session has started, bypassing cooldown restrictions.');
   innerCutHandler(dispatcher, message, ws, config, true);
+}
+
+export async function padoruHandler(
+  dispatcher: OverlayDispatchers,
+  message: ChatMessage,
+  config: OverlayPadoruConfig
+) {
+  const username = requireUsername(message);
+  if (!username) return;
+
+  if (
+    await checkCostAddIfEnough(dispatcher, message.channelId!, username, -config.cost, message.id)
+  ) {
+    padoruStore.increment();
+    dispatcher.sendMessageAsUser(message.channelId!, `padoru padoru, -${config.cost}`, message.id);
+  }
 }
 
 export function rotateHandler(dispatcher: OverlayDispatchers, message: ChatMessage, ws: WebSocket) {
