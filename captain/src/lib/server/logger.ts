@@ -1,6 +1,7 @@
-import { appendFileSync, existsSync, mkdirSync } from 'fs';
-import { join } from 'path';
+import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { stripAnsi, type LogMessage } from '$lib/bus/messages';
+import { pruneOldLogs } from '$lib/server/logPrune';
 
 type BroadcastFn = (msg: LogMessage) => void;
 
@@ -64,6 +65,9 @@ export function installConsoleHijack() {
   if (_hijacked) return;
   _hijacked = true;
 
+  const logFile = getLogFilePath();
+  pruneOldLogs(LOG_DIR, basename(logFile));
+
   const levels = {
     log: 'info',
     info: 'info',
@@ -107,5 +111,5 @@ export function installConsoleHijack() {
   console.error = makeLogger('error');
   console.debug = makeLogger('debug');
 
-  console.log(`Console hijack installed, logging to ${getLogFilePath()}`);
+  console.log(`Console hijack installed, logging to ${logFile}`);
 }

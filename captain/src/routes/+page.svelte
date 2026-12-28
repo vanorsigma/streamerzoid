@@ -20,8 +20,13 @@
 
   let tail = $state(false);
   let configCollapsed = $state(false);
+  let logSearch = $state('');
 
   const logs = writable<LogLine[]>([]);
+  const query = $derived(logSearch.trim().toLowerCase());
+  const filteredLogs = $derived(
+    $logs.filter((entry) => `${entry.level} ${entry.msg}`.toLowerCase().includes(query))
+  );
   let receiverWs: WebSocket | undefined;
   let senderWs: WebSocket | undefined;
 
@@ -555,8 +560,15 @@
     <input name="log-tail" type="checkbox" bind:checked={tail} />
     Tail
   </label>
-  <div use:scrollToBottom={$logs} class="chatlogs logs">
-    {#each $logs as entry (entry._id)}
+  <input
+    name="log-search"
+    type="search"
+    aria-label="Search logs"
+    placeholder="Search logs..."
+    bind:value={logSearch}
+  />
+  <div use:scrollToBottom={filteredLogs} class="chatlogs logs">
+    {#each filteredLogs as entry (entry._id)}
       <p class="log-{entry.level}" title={new Date(entry.ts).toLocaleTimeString()}>
         [{entry.level.toUpperCase()}] {entry.msg}
       </p>
