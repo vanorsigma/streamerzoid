@@ -22,3 +22,4 @@ class MakiDeps:
     memory: Memory
     trigger_context: TriggerContext | None = None
     recall_context: str = field(default="")
+    tool_mistake_context: str = field(default="")
